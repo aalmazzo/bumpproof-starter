@@ -1,0 +1,22 @@
+# Course code standard (ADR 0004 section 2.5 and 6.1): used by lesson_gate.py on solutions and by the
+# candidate rule that checks code blocks in lessons. Not a learner file; the starter repo copies it.
+target-version = "py312"
+line-length = 120
+src = ["src", "."]
+
+[lint]
+# E, F, W: pycodestyle and pyflakes. I: isort. N: pep8-naming. B: bugbear. S: bandit. D: pydocstyle.
+select = ["E", "F", "W", "I", "N", "B", "S", "D"]
+
+[lint.isort]
+# A lesson block is linted alone in a temp folder, so the course package would look third-party.
+known-first-party = ["bumpproof"]
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.per-file-ignores]
+# Tests need no docstrings, and an assert is how a pytest test checks.
+"**/tests/**" = ["D", "S101"]
+"**/test_*.py" = ["D", "S101"]
+"**/conftest.py" = ["D"]

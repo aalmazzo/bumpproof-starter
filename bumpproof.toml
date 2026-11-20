@@ -1,0 +1,11 @@
+# bumpproof.toml
+[models]
+explain = "claude-haiku-5-5"
+plan = "claude-haiku-5-5"
+fix = "claude-sonnet-5-5"
+
+[prices."claude-haiku-5-5"]   # dollars per million tokens, from the pricing page
+input_per_mtok = 1.0
+output_per_mtok = 5.0
+cache_write_per_mtok = 1.25
+cache_read_per_mtok = 0.1

@@ -1,0 +1,36 @@
+[project]
+name = "bumpproof"
+version = "0.2.0"
+description = "Fix a vulnerable Python dependency and prove the fix."
+readme = "README.md"
+authors = [
+    { name = "Antonio Almazzo", email = "info@antonioalmazzo.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.14.3",
+    "typer>=0.29.2",
+]
+
+[project.scripts]
+bumpproof = "bumpproof.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pre-commit==4.7.0",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[tool.pytest.ini_options]
+markers = ["machine: checks this computer's tools; CI deselects it"]
+
+[[tool.mypy.overrides]]
+# The lessons add the Anthropic SDK; llm.py imports it lazily.
+module = "anthropic"
+ignore_missing_imports = true
