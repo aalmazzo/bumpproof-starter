@@ -108,8 +108,12 @@ def main(argv: list[str]) -> int:
         print(f"{outcome:<8} {count}")
     print(f"SKIPPED  {report.skipped}")
     print(f"pytest exit code {result.exit_code}" if result.exit_code is not None else result.stderr)
-    if result.exit_code == 0 and not (report.outcomes or report.skipped):
-        print("pytest exited 0 but its summary lists no tests, so nothing shows that they ran", file=sys.stderr)
+    if result.exit_code == 0 and not report.outcomes:
+        what = "lists no tests" if not report.skipped else "lists only skipped tests"
+        print(f"pytest exited 0 but its summary {what}, so nothing shows that a test passed", file=sys.stderr)
+        return 1
+    if result.exit_code == 0 and "PASSED" not in report.outcomes.values():
+        print("pytest exited 0 but no test in its summary passed, so nothing shows that the code ran", file=sys.stderr)
         return 1
     return 0 if result.exit_code == 0 else 1
 

@@ -169,4 +169,22 @@ def test_main_fails_exit_0_with_no_tests(monkeypatch: pytest.MonkeyPatch, capsys
     fake = FakeDocker(returncode=0, stdout="")
     monkeypatch.setattr(container, "run_in_container", lambda repo, command: run_in_container(repo, command, run=fake))
     assert main([str(FIXTURES)]) == 1
-    assert "summary lists no tests" in capsys.readouterr().err
+    assert "lists no tests" in capsys.readouterr().err
+
+
+def test_main_fails_exit_0_when_every_test_was_skipped(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake = FakeDocker(returncode=0, stdout="short test summary info\nSKIPPED [1] t.py:3: could not import 'x'\n")
+    monkeypatch.setattr(container, "run_in_container", lambda repo, command: run_in_container(repo, command, run=fake))
+    assert main([str(FIXTURES)]) == 1
+    assert "only skipped" in capsys.readouterr().err
+
+
+def test_main_fails_exit_0_when_nothing_passed(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fake = FakeDocker(returncode=0, stdout="short test summary info\nXFAIL t.py::test_a\n")
+    monkeypatch.setattr(container, "run_in_container", lambda repo, command: run_in_container(repo, command, run=fake))
+    assert main([str(FIXTURES)]) == 1
+    assert "no test in its summary passed" in capsys.readouterr().err
