@@ -63,6 +63,8 @@ Build the image that runs third-party tests (it is pinned by digest):
 docker build -t bumpproof-runner:0.4.0 docker/
 ```
 
+On Colima a build can finish (BuildKit prints `naming to ... done`) and the command still hang. Check `docker images bumpproof-runner:0.4.0`; if the image is listed, press Ctrl-C. Observed on Colima; not verified on Docker Desktop.
+
 Then check your machine with the doctor:
 
 ```bash
@@ -119,13 +121,13 @@ The hooks run ruff format, ruff check, mypy and the offline tests with the versi
 
 | File | What it does | Lesson that touches it |
 |---|---|---|
-| `src/bumpproof/cli.py` | the `bumpproof` command: `--version` and `scan` | 01 adds `explain` |
+| `src/bumpproof/cli.py` | the `bumpproof` command: `--version` and `scan` | 03 adds `explain` |
 | `src/bumpproof/config.py` | reads `bumpproof.toml` (model names, prices) and refuses a price of 0.0 | none |
 | `src/bumpproof/scan.py` | runs osv-scanner and pip-audit and merges the findings | none |
 | `src/bumpproof/container.py` | runs a command in a locked-down container and parses pytest's report | none |
 | `src/bumpproof/llm.py` | stub: the model client | 01 |
 | `src/bumpproof/cost.py` | stub: token usage and cost | 01 |
-| `src/bumpproof/explain.py` | stub: explain one finding with the model | 01, then 03 adds caching |
+| `src/bumpproof/explain.py` | stub: explain one finding with the model | 03 |
 | `src/bumpproof/context.py` | stub: pick the repository lines that go into the prompt | 03 |
 | `scripts/doctor.py` | checks tools, key, base URL and prices | none |
 | `bumpproof.toml` | model names and prices in dollars per million tokens | 01 |

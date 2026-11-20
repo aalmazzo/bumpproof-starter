@@ -1,5 +1,4 @@
-# Course code standard (ADR 0004 section 2.5 and 6.1): used by lesson_gate.py on solutions and by the
-# candidate rule that checks code blocks in lessons. Not a learner file; the starter repo copies it.
+# ruff settings for this repo: Python 3.12, 120 columns, the lint rule sets below, Google docstrings.
 target-version = "py312"
 line-length = 120
 src = ["src", "."]

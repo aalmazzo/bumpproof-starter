@@ -22,7 +22,7 @@ SKIPPED  0
 pytest exit code 0
 ```
 
-The folder must be under a path your Docker engine can mount. With Colima that is your home folder by default, so a folder under `/tmp` fails with "bind source path does not exist". The exit code of the command is 0 only when pytest exits 0 and its report lists at least one test.
+The folder must be under a path your Docker engine can mount. With Colima that is your home folder by default, so a folder under `/tmp` fails with "bind source path does not exist". The exit code of the command is 0 only when pytest exits 0 and its report lists at least one passing test.
 
 ## How it works
 
