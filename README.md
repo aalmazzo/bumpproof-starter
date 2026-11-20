@@ -127,6 +127,7 @@ The hooks run ruff format, ruff check, mypy and the offline tests with the versi
 | `src/bumpproof/container.py` | runs a command in a locked-down container and parses pytest's report | none |
 | `src/bumpproof/llm.py` | stub: the model client | 01 |
 | `src/bumpproof/cost.py` | stub: token usage and cost | 01 |
+| `src/bumpproof/plan.py` | stub: ask the model for a fix plan that matches a schema, and validate it | 02 |
 | `src/bumpproof/explain.py` | stub: explain one finding with the model | 03 |
 | `src/bumpproof/context.py` | stub: pick the repository lines that go into the prompt | 03 |
 | `scripts/doctor.py` | checks tools, key, base URL and prices | none |
