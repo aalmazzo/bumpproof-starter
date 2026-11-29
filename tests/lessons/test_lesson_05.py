@@ -46,7 +46,14 @@ def indexed() -> sqlite3.Connection:
     return index.build_index(SAMPLE_APP, embed)
 
 
-def test_add_chunks_stores_each_chunk_as_words_and_as_a_vector_under_one_rowid() -> None:
+def test_add_chunks_stores_each_chunk_as_words_and_as_a_vector_under_one_rowid(tmp_path: Path) -> None:
+    (tmp_path / "f.py").write_text("\n".join(f"line {n}" for n in range(1, 46)), encoding="utf-8")
+    (tmp_path / "notes.txt").write_text("not code", encoding="utf-8")
+    (tmp_path / ".venv").mkdir()
+    (tmp_path / ".venv" / "g.py").write_text("skipped", encoding="utf-8")
+    pieces = index.chunk_repo(tmp_path)
+    assert [c.id for c in pieces] == ["f.py:1", "f.py:21", "f.py:41"], "20-line chunks; .txt and .venv/ left out"
+    assert pieces[-1].text.count("\n") == 4, "the last chunk holds the 5 remaining lines"
     db = indexed()
     queries = ("SELECT count(*) FROM chunk", "SELECT count(*) FROM chunk_words", "SELECT count(*) FROM chunk_vectors")
     counts = [db.execute(sql).fetchone()[0] for sql in queries]
@@ -81,10 +88,17 @@ def test_vector_search_adds_the_query_instruction_and_finds_meaning() -> None:
 
 
 def test_rrf_adds_one_over_k_plus_rank_from_each_list() -> None:
+    assert search.RRF_K == 60, "the constant is 60, as in Azure AI Search and Elasticsearch"
     assert search.rrf([["a", "b"], ["b", "c"]]) == ["b", "a", "c"], "an id in both lists must rank above ids in one"
     assert search.rrf([["a", "b"], ["c", "a"]], k=0) == ["a", "c", "b"], (
         "with k=0, a scores 1/1 + 1/2 and c 1/1; check the rank starts at 1"
     )
+    # y is at rank 63 in both lists: at k=60 it scores 2/123 and x 1/61, so x wins; at k=1000 y wins
+    first = ["x", *(f"a{n}" for n in range(61)), "y"]
+    second = [*(f"b{n}" for n in range(62)), "y"]
+    fused = search.rrf([first, second], k=60)
+    assert fused.index("x") < fused.index("y"), "at k=60 x (1/61) must beat y (2/123); check the default k"
+    assert fused == search.rrf([first, second]), "rrf's default k must be RRF_K"
 
 
 def test_rerank_keeps_the_top_chunks_by_the_cross_encoder_score() -> None:
