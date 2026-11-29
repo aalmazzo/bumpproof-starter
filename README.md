@@ -130,6 +130,8 @@ The hooks run ruff format, ruff check, mypy and the offline tests with the versi
 | `src/bumpproof/plan.py` | stub: ask the model for a fix plan that matches a schema, and validate it | 02 |
 | `src/bumpproof/explain.py` | stub: explain one finding with the model | 03 |
 | `src/bumpproof/context.py` | stub: pick the repository lines that go into the prompt | 03 |
+| `src/bumpproof/index.py` | stub: the SQLite index of text chunks (full-text and vector tables) | 05 |
+| `src/bumpproof/search.py` | stub: keyword and vector search, rank fusion, reranking, answers with citations, recall | 05 |
 | `scripts/doctor.py` | checks tools, key, base URL and prices | none |
 | `bumpproof.toml` | model names and prices in dollars per million tokens | 01 |
 | `docker/Dockerfile` | the runner image: Python 3.12 and pytest, pinned | none |

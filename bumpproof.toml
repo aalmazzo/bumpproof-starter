@@ -3,6 +3,8 @@
 explain = "claude-haiku-5-5"
 plan = "claude-haiku-5-5"
 fix = "claude-sonnet-5-5"
+embed = "BAAI/bge-small-en-v1.5"   # local models from lesson 05: no API call, no price table
+rerank = "mixedbread-ai/mxbai-rerank-base-v1"
 
 [prices."claude-haiku-5-5"]   # dollars per million tokens, prompts up to 100,000 tokens; pricing page, 2026-11-20
 input_per_mtok = 0.10

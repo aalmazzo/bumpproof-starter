@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "anthropic==2.12.0",
     "pydantic>=2.14.3",
+    "sqlite-vec==0.1.9",
     "typer>=0.29.2",
 ]
 
@@ -27,9 +28,17 @@ dev = [
     "pytest==9.2.0",
     "ruff==0.17.6",
 ]
+models = [
+    "sentence-transformers==6.3.0",
+]
 
 [tool.pytest.ini_options]
 markers = [
     "machine: checks this computer's tools; CI deselects it",
     "lesson(n, builds): a lesson's acceptance test; skipped in the full suite while its modules are stubs",
 ]
+
+[[tool.mypy.overrides]]
+# sqlite-vec ships no type hints, and sentence-transformers is installed only with `uv sync --group models`.
+module = ["sqlite_vec", "sentence_transformers"]
+ignore_missing_imports = true
