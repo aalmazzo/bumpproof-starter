@@ -14,6 +14,7 @@ from typing import Any
 
 import httpx2
 import pytest
+from conftest import FakeApi
 
 from bumpproof import context, explain, llm
 from bumpproof.config import Prices
@@ -28,23 +29,6 @@ HAIKU = Prices(input_per_mtok=0.10, output_per_mtok=0.50, cache_write_per_mtok=0
 FINDINGS = parse_pip_audit(json.loads((FIXTURES / "scan" / "pip_audit.json").read_text(encoding="utf-8")))
 PIN = "requirements.txt:1: jinja2==3.1.2"
 FIRST_USE = 'src/app/page_01.py:1: """Page 01 of the sample web app: renders one HTML view with jinja2."""'
-
-
-class FakeApi:
-    """Stands in for the network: records each request and answers with the next body in order."""
-
-    def __init__(self, *bodies: str) -> None:
-        self.bodies = list(bodies)
-        self.requests: list[httpx2.Request] = []
-
-    def __call__(self, request: httpx2.Request) -> httpx2.Response:
-        body = self.bodies[len(self.requests)]
-        self.requests.append(request)
-        return httpx2.Response(200, text=body, headers={"content-type": "application/json"})
-
-    def sent(self, n: int) -> dict[str, Any]:
-        body: dict[str, Any] = json.loads(self.requests[n].content)
-        return body
 
 
 def fixture(name: str) -> str:

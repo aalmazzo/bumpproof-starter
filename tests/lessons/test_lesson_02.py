@@ -12,6 +12,7 @@ from typing import Any
 
 import httpx2
 import pytest
+from conftest import FakeApi
 
 from bumpproof import llm, plan
 from bumpproof.config import Prices
@@ -24,21 +25,8 @@ HAIKU = Prices(input_per_mtok=0.10, output_per_mtok=0.50, cache_write_per_mtok=0
 FINDING = parse_pip_audit(json.loads((FIXTURES / "scan" / "pip_audit.json").read_text(encoding="utf-8")))[0]
 
 
-class FakeApi:
-    """Stands in for the network: records each request and answers with the next fixture file in order."""
-
-    def __init__(self, *fixtures: str) -> None:
-        self.bodies = [(FIXTURES / "lesson_02" / f).read_text(encoding="utf-8") for f in fixtures]
-        self.requests: list[httpx2.Request] = []
-
-    def __call__(self, request: httpx2.Request) -> httpx2.Response:
-        body = self.bodies[len(self.requests)]
-        self.requests.append(request)
-        return httpx2.Response(200, text=body, headers={"content-type": "application/json"})
-
-    def sent(self, n: int) -> dict[str, Any]:
-        body: dict[str, Any] = json.loads(self.requests[n].content)
-        return body
+def fixture(name: str) -> str:
+    return (FIXTURES / "lesson_02" / name).read_text(encoding="utf-8")
 
 
 def call(fake: FakeApi) -> Any:
@@ -53,7 +41,7 @@ def endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_the_request_asks_for_json_that_matches_the_plan_schema() -> None:
-    fake = FakeApi("valid.json")
+    fake = FakeApi(fixture("valid.json"))
     call(fake)
     body = fake.sent(0)
     schema = body["output_config"]["format"]
@@ -65,7 +53,7 @@ def test_the_request_asks_for_json_that_matches_the_plan_schema() -> None:
 
 
 def test_a_valid_reply_becomes_a_plan_in_one_call(capsys: pytest.CaptureFixture[str]) -> None:
-    fake = FakeApi("valid.json")
+    fake = FakeApi(fixture("valid.json"))
     result = call(fake)
     assert isinstance(result, plan.Plan)
     assert (result.package, result.from_version, result.to_version, result.risk) == ("jinja2", "3.1.2", "3.1.3", "low")
@@ -74,7 +62,7 @@ def test_a_valid_reply_becomes_a_plan_in_one_call(capsys: pytest.CaptureFixture[
 
 
 def test_an_invalid_reply_is_sent_back_with_the_error_once_and_the_retry_is_used() -> None:
-    fake = FakeApi("invalid.json", "valid_after_retry.json")
+    fake = FakeApi(fixture("invalid.json"), fixture("valid_after_retry.json"))
     result = call(fake)
     assert result.to_version == "3.1.3"
     retry = fake.sent(1)["messages"]
@@ -84,7 +72,7 @@ def test_an_invalid_reply_is_sent_back_with_the_error_once_and_the_retry_is_used
 
 
 def test_two_invalid_replies_raise_plan_error_and_never_return_a_default(capsys: pytest.CaptureFixture[str]) -> None:
-    fake = FakeApi("invalid.json", "invalid.json")
+    fake = FakeApi(fixture("invalid.json"), fixture("invalid.json"))
     with pytest.raises(plan.PlanError, match="to_version"):
         call(fake)
     assert len(fake.requests) == 2
@@ -92,7 +80,7 @@ def test_two_invalid_replies_raise_plan_error_and_never_return_a_default(capsys:
 
 
 def test_a_valid_plan_can_still_be_wrong_so_it_is_only_a_claim() -> None:
-    result = call(FakeApi("valid.json"))
+    result = call(FakeApi(fixture("valid.json")))
     assert result.to_version in FINDING.fixed_versions
     wrong = result.model_copy(update={"to_version": "3.0.0"})
     assert plan.Plan.model_validate(wrong.model_dump()) == wrong

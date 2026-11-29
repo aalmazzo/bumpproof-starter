@@ -21,6 +21,7 @@ class Config(BaseModel):
 
     models: dict[str, str]
     prices: dict[str, Prices]
+    evals: dict[str, float] = {}
 
     @model_validator(mode="after")
     def refuse_zero_prices(self) -> "Config":

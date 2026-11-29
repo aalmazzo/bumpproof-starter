@@ -1,11 +1,31 @@
 """Lesson acceptance tests: skipped in the full suite while a lesson's modules are stubs, red when run by name."""
 
+import json
 from pathlib import Path
+from typing import Any
 
+import httpx2
 import pytest
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "bumpproof"
 STUB = 'raise NotImplementedError("Lesson'
+
+
+class FakeApi:
+    """Stands in for the network: records each request and answers with the next body in order."""
+
+    def __init__(self, *bodies: str) -> None:
+        self.bodies = list(bodies)
+        self.requests: list[httpx2.Request] = []
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        body = self.bodies[len(self.requests)]
+        self.requests.append(request)
+        return httpx2.Response(200, text=body, headers={"content-type": "application/json"})
+
+    def sent(self, n: int) -> dict[str, Any]:
+        body: dict[str, Any] = json.loads(self.requests[n].content)
+        return body
 
 
 def stubs(modules: list[str]) -> list[str]:
