@@ -73,6 +73,17 @@ def test_chunk_repo_skips_never_send_files_and_drops_chunks_that_hold_a_secret(t
         "pem.py": 'PEM = "-----BEGIN RSA PRIVATE KEY-----"\n',
         "sk.py": 'TOKEN = "sk-abcdefghijklmnopqrstuvwxyz0123"\n',
         "pw.py": 'password = "hunter2"\n',
+        "asia.py": 'KEY = "ASIAABCDEFGHIJKLMNOP"\n',
+        "end.py": 'PEM = "-----END RSA PRIVATE KEY-----"\n',
+        "django.py": 'SECRET_KEY = "x1y2z3"\n',
+        "ghp.py": 'T = "ghp_' + "a1B2c3D4e5" * 4 + '"\n',
+        "pat.py": 'T = "github_pat_' + "a1B2c3D4e5" * 3 + '"\n',
+        "stripe.py": 'T = "sk_live_' + "a1B2c3D4e5" + '"\n',
+        "restricted.py": 'T = "rk_live_' + "a1B2c3D4e5" + '"\n',
+        "google.py": 'T = "AIza' + "a1B2c3D4e5" * 3 + 'a1B2c"\n',
+        "slack.py": 'T = "xoxb-1234567890-abcdef"\n',
+        "assign.py": 'db_token: "abcd1234efgh"\n',
+        "assign2.py": "api_key = 'abcd1234efgh'\n",
     }
     for name, text in planted.items():
         (tmp_path / name).write_text(text, encoding="utf-8")

@@ -18,9 +18,19 @@ NEVER_SEND = (".env", ".env.*", "*.pem", "*.key", "id_rsa*")
 # A chunk that matches one of these is dropped: chunks go to the embedding model and into prompts.
 SECRET_PATTERNS = (
     re.compile(r"AKIA[0-9A-Z]{16}"),  # AWS access key ID
+    re.compile(r"ASIA[0-9A-Z]{16}"),  # AWS temporary access key ID
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),  # private key header
+    re.compile(r"-----END [A-Z ]*PRIVATE KEY-----"),  # private key footer: a chunk can start after the header
     re.compile(r"\bsk-[A-Za-z0-9_-]{20,}"),  # sk- style API key
-    re.compile(r"""(?i)\bpassword\s*=\s*["'][^"']+["']"""),  # password = "..."
+    re.compile(r"""(?i)\bpassword\s*=\s*["'][^"']+["']"""),  # password = "..." of any length
+    re.compile(r"\b[sr]k_live_[A-Za-z0-9]{10,}"),  # Stripe live secret and restricted keys
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{36,}"),  # GitHub tokens
+    re.compile(r"\bgithub_pat_[A-Za-z0-9_]{22,}"),  # GitHub fine-grained token
+    re.compile(r"\bAIza[0-9A-Za-z_-]{35}"),  # Google API key
+    re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),  # Slack token
+    re.compile(r"""\bSECRET_KEY\s*=\s*["'][^"']+["']"""),  # Django SECRET_KEY = "..."
+    # name = "value" or name: "value", where the name holds secret, token, api_key or password
+    re.compile(r"""(?i)\w*(?:secret|token|api[_-]?key|password)\w*["']?\s*[:=]\s*["'][^"'\s]{8,}["']"""),
 )
 DIMENSIONS = 384  # BAAI/bge-small-en-v1.5 returns 384 numbers per text
 QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "  # model card: queries only
