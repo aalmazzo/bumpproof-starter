@@ -220,8 +220,14 @@ def test_the_gate_verdict_reaches_the_agent_model_as_untrusted_json(
     asks = (ROOT / "tests" / "fixtures" / "lesson_07" / "try_3_1_6.json").read_text(encoding="utf-8")
     fake = FakeApi(asks, fixture("answer.json"))
     ws = tools.Workspace(tmp_path, index.build_index(tmp_path, embed), embed)
-    agent.run_agent(client_for(fake), "claude-haiku-5-5", HAIKU, ws, "jinja2")
+    first_run = agent.run_agent(client_for(fake), "claude-haiku-5-5", HAIKU, ws, "jinja2")
     result = [b for b in fake.sent(1)["messages"][-1]["content"] if b["type"] == "tool_result"][0]
     assert result["is_error"], "a failed gate stays an error"
     decoded = json.loads(result["content"])
     assert decoded["source"] == "try_version" and PLANTED in decoded["untrusted_data"]
+
+    again = FakeApi(fixture("answer.json"))
+    agent.run_agent(client_for(again), "claude-haiku-5-5", HAIKU, ws, "jinja2", tried=first_run.tried)
+    ask = again.sent(0)["messages"][0]["content"]
+    wrapped = ask[ask.index("{") :]
+    assert PLANTED in json.loads(wrapped)["untrusted_data"], "the reasons in the first message are wrapped too"
