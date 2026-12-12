@@ -136,6 +136,7 @@ The hooks run ruff format, ruff check, mypy and the offline tests with the versi
 | `src/bumpproof/mcp_server.py` | the MCP server (three read-only tools over one repository); ready: imports, `text_of`, `demo`; stubs: `checked` and `build_server` | 09 adds the `mcp` command to `cli.py` |
 | `src/bumpproof/gateway.py` | the gateway; ready: `Settings`, `BudgetError`, `load_settings`, `build_client`, `prices_of`, `text_of`, `message_of`, `EVALS`, `main`; stubs: `Gateway`, `LiteLLMClient`, `route`, `run`, `score` | 10 adds `ModelClient` to `llm.py` and the `[gateway]` table to `bumpproof.toml` |
 | `src/bumpproof/memory.py` | the failure memory in `.bumpproof/memory.db`; ready: `clean`, `Memory.__init__`, `Memory.forget`, `main`; stubs: `Memory.remember`, `Memory.recall`, `run` | 11 changes `fix_workflow` in `agent.py` |
+| `src/bumpproof/tracing.py` | the trace in `.bumpproof/trace.jsonl`; ready: `write`, `read`, `Tracer.__init__`, `Tracer.span`, `report`, `main`; stubs: `scrub`, `Tracer.create`, `run`, `feedback` | 12 writes `docs/ai-use.md` |
 | `scripts/doctor.py` | checks tools, key, base URL and prices | none |
 | `bumpproof.toml` | model names and prices in dollars per million tokens | 01 |
 | `docker/Dockerfile` | the runner image: Python 3.12 and pytest, pinned | none |
