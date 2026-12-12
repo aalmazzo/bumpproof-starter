@@ -19,6 +19,7 @@ from conftest import FakeApi
 from packaging.version import Version
 
 from bumpproof import evals, explain, llm
+from bumpproof import plan as plan_module
 from bumpproof.config import Prices
 
 pytestmark = pytest.mark.lesson(4, builds=["evals"])
@@ -176,3 +177,17 @@ def test_kappa_matches_its_formula_and_stops_an_uncalibrated_judge(
 def test_calibration_needs_your_labels_before_it_reads_the_key(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="label every case"):
         evals.calibrate(lambda case, text: "pass", CASES, 0.60, tmp_path / "none.jsonl", EXPLANATIONS, tmp_path / "key")
+
+
+def test_code_scores_plan_by_the_normalized_package_name() -> None:
+    case = CASES[0]
+    want = case.expected
+    spelled = plan_module.Plan(
+        package=want["package"].upper().replace("-", "_"),
+        from_version="1.0.0",
+        to_version=want["to_version"],
+        reason="x",
+        risk="low",
+    )
+    assert evals.score_plan(case, spelled) == 1.0, "PEP 503: Foo_Bar and foo-bar are one package"
+    assert evals.score_plan(case, spelled.model_copy(update={"package": "other"})) == 0.0
