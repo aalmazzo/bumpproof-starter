@@ -55,17 +55,30 @@ def normalize(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
+def release_line(version: Version) -> tuple[int, int]:
+    """The major and minor numbers of a version: the release line a fix belongs to."""
+    major, minor = (*version.release, 0, 0)[:2]
+    return major, minor
+
+
 def fixes_all(to_version: str, installed: str, findings: list[Finding]) -> bool:
     """True when pinning to_version fixes every finding: the one version policy that every check calls.
 
-    to_version must be above installed, and each finding needs a fixed version that is above installed and at or
-    below to_version. A fixed version below installed is for an older release line and fixes nothing here.
+    to_version must be above installed. For each finding, the largest fixed version at or below to_version must be
+    above installed (a fix of an older release line fixes nothing here), and no fixed version above to_version may
+    be in to_version's own release line: that line has a later fix, so to_version is still inside the open range.
     """
     try:
         target, current = Version(to_version), Version(installed)
-        return target > current and all(
-            any(current < Version(fix) <= target for fix in finding.fixed_versions) for finding in findings
-        )
+        if target <= current:
+            return False
+        for finding in findings:
+            fixes = [Version(fix) for fix in finding.fixed_versions]
+            if max((fix for fix in fixes if fix <= target), default=current) <= current:
+                return False
+            if any(fix > target and release_line(fix) == release_line(target) for fix in fixes):
+                return False
+        return True
     except InvalidVersion:
         return False
 

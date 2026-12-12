@@ -157,3 +157,13 @@ def test_fixes_all_compares_versions_as_versions_not_as_text() -> None:
     assert fixes_all("3.1.10", "3.1.2", [fixed_by(["3.1.6"])]), "3.1.10 is above 3.1.6"
     assert not fixes_all("3.1.6", "3.1.2", [fixed_by(["3.1.10"])])
     assert not fixes_all("not-a-version", "3.1.2", [fixed_by(["3.1.6"])])
+
+
+def test_fixes_all_refuses_a_version_inside_another_release_lines_open_range() -> None:
+    django = [fixed_by(["4.2.16", "5.0.9", "5.1.1"])]
+    assert not fixes_all("5.1.0", "5.0.0", django), "5.1.1 is the first fixed 5.1 release, so 5.1.0 is still open"
+    assert fixes_all("5.0.10", "5.0.0", django), "5.0.9 is the last listed 5.0 fix, and 5.0.10 is above it"
+    assert fixes_all("5.0.9", "5.0.0", django)
+    assert fixes_all("5.1.1", "5.0.0", django)
+    assert not fixes_all("5.1.0", "5.0.0", [fixed_by(["5.0.9", "5.1.1"]), fixed_by(["5.1.0"])])
+    assert fixes_all("5.1.1", "5.0.0", [fixed_by(["5.0.9", "5.1.1"]), fixed_by(["5.1.0"])])
