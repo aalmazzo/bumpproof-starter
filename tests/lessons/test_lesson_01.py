@@ -80,15 +80,27 @@ def test_bumpproof_base_url_moves_the_call_to_your_endpoint(monkeypatch: pytest.
     assert str(fake.requests[-1].url) == "https://gateway.example/v1/messages"
 
 
-def test_every_call_prints_its_tokens_and_cost(capsys: pytest.CaptureFixture[str]) -> None:
+def test_every_call_prints_its_tokens_and_cost_to_stderr(capsys: pytest.CaptureFixture[str]) -> None:
     message = call(FakeApi("end_turn.json"))
     assert message.stop_reason == "end_turn"
-    assert capsys.readouterr().out == "claude-haiku-5-5: 21 in, 24 out, $0.0000141\n"
+    printed = capsys.readouterr()
+    assert printed.err == "claude-haiku-5-5: 21 in, 24 out, $0.0000141\n", (
+        "the cost line goes to stderr, so `| jq` works"
+    )
+    assert printed.out == ""
+
+
+def test_the_client_sets_its_own_retries_and_timeout() -> None:
+    client = llm.create_client()
+    assert client.max_retries == llm.MAX_RETRIES == 2
+    assert client.timeout == llm.TIMEOUT_SECONDS == 60.0, "the SDK default timeout is 600 seconds"
 
 
 def test_a_reply_cut_off_at_max_tokens_says_so(capsys: pytest.CaptureFixture[str]) -> None:
     message = call(FakeApi("max_tokens.json"), max_tokens=8)
     assert message.stop_reason == "max_tokens"
     printed = capsys.readouterr()
-    assert printed.out == "claude-haiku-5-5: 21 in, 8 out, $0.0000061\n"
-    assert printed.err == "warning: the reply stopped at max_tokens (8) and is cut off\n"
+    assert printed.out == ""
+    assert printed.err == (
+        "claude-haiku-5-5: 21 in, 8 out, $0.0000061\nwarning: the reply stopped at max_tokens (8) and is cut off\n"
+    )

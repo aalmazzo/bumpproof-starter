@@ -100,11 +100,11 @@ def test_a_cache_write_and_a_cache_read_are_priced_and_printed(capsys: pytest.Ca
     call(FakeApi(fixture("cache_write.json")), ctx)
     call(FakeApi(fixture("cache_read.json")), ctx)
     captured = capsys.readouterr()
-    assert captured.out.splitlines() == [
+    assert captured.err.splitlines() == [
         "claude-haiku-5-5: 111 in, 100 out, 1180 cache write, 0 cache read, $0.0002086",
         "claude-haiku-5-5: 128 in, 104 out, 0 cache write, 1180 cache read, $0.0000766",
     ]
-    assert captured.err == ""
+    assert captured.out == ""
 
 
 def test_a_call_with_no_cache_activity_prints_the_not_cached_warning(capsys: pytest.CaptureFixture[str]) -> None:
@@ -112,5 +112,5 @@ def test_a_call_with_no_cache_activity_prints_the_not_cached_warning(capsys: pyt
     body["usage"].update(cache_creation_input_tokens=0, cache_read_input_tokens=0)
     call(FakeApi(json.dumps(body)), context.build_context(REPO, "jinja2"))
     captured = capsys.readouterr()
-    assert captured.err == explain.NOT_CACHED + "\n"
-    assert captured.out == "claude-haiku-5-5: 111 in, 100 out, $0.0000611\n"
+    assert captured.err == "claude-haiku-5-5: 111 in, 100 out, $0.0000611\n" + explain.NOT_CACHED + "\n"
+    assert captured.out == ""
