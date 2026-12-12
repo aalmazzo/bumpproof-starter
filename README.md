@@ -134,6 +134,7 @@ The hooks run ruff format, ruff check, mypy and the offline tests with the versi
 | `src/bumpproof/index.py` | stub: the SQLite index of text chunks (full-text and vector tables) | 05 |
 | `src/bumpproof/search.py` | stub: keyword and vector search, rank fusion, reranking, answers with citations, recall | 05 |
 | `src/bumpproof/mcp_server.py` | the MCP server (three read-only tools over one repository); ready: imports, `text_of`, `demo`; stubs: `checked` and `build_server` | 09 adds the `mcp` command to `cli.py` |
+| `src/bumpproof/gateway.py` | the gateway; ready: `Settings`, `BudgetError`, `load_settings`, `build_client`, `prices_of`, `text_of`, `message_of`, `EVALS`, `main`; stubs: `Gateway`, `LiteLLMClient`, `route`, `run`, `score` | 10 adds `ModelClient` to `llm.py` and the `[gateway]` table to `bumpproof.toml` |
 | `scripts/doctor.py` | checks tools, key, base URL and prices | none |
 | `bumpproof.toml` | model names and prices in dollars per million tokens | 01 |
 | `docker/Dockerfile` | the runner image: Python 3.12 and pytest, pinned | none |
