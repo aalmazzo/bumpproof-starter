@@ -86,12 +86,22 @@ def test_two_invalid_replies_raise_plan_error_and_never_return_a_default(capsys:
 
 def test_a_valid_plan_that_leaves_an_advisory_open_raises_plan_error_without_a_retry() -> None:
     fake = FakeApi(fixture("wrong_version.json"), fixture("valid.json"))
-    with pytest.raises(plan.PlanError, match="does not fix every finding"):
+    with pytest.raises(plan.PlanError, match="does not fix every finding") as refused:
         call(fake)
     assert len(fake.requests) == 1, "a wrong plan is not a validation error, so there is no retry"
-    assert plan.lowest_fix(FINDINGS) == "3.1.6"
-    assert plan.lowest_fix(FINDINGS[:1]) == "3.1.3", "the first finding alone would have accepted 3.1.3"
+    assert refused.value.proposal is not None and refused.value.proposal.to_version == "3.1.3", (
+        "the refused plan is kept"
+    )
     assert call(FakeApi(fixture("wrong_version.json")), FINDINGS[:1]).to_version == "3.1.3"
+
+
+def test_versions_already_tried_are_sent_with_their_reasons() -> None:
+    fake = FakeApi(fixture("valid.json"))
+    client = llm.create_client(http_client=httpx2.Client(transport=httpx2.MockTransport(fake)))
+    plan.plan(client, "claude-haiku-5-5", HAIKU, FINDINGS, tried={"3.1.5": ["tests: exit code 1, 0 passed"]})
+    sent = fake.sent(0)["messages"][0]["content"]
+    assert "already tried" in sent and "3.1.5" in sent and "exit code 1" in sent
+    assert json.loads(sent.split("\n\n")[0])[0]["id"] == FINDINGS[0].id, "the findings stay first, as plain JSON"
 
 
 def test_a_plan_for_another_package_raises_plan_error() -> None:

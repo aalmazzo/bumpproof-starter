@@ -7,7 +7,7 @@ import pytest
 from typer.testing import CliRunner
 
 from bumpproof import cli
-from bumpproof.scan import Finding, ScanError, merge, parse_osv, parse_pip_audit, run_scanner, scan
+from bumpproof.scan import Finding, ScanError, fixes_all, merge, parse_osv, parse_pip_audit, run_scanner, scan
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "scan"
 OSV = json.loads((FIXTURES / "osv.json").read_text(encoding="utf-8"))
@@ -130,3 +130,30 @@ def test_scan_command_exits_2_when_a_scanner_fails(monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(cli, "scan", fail)
     result = CliRunner().invoke(cli.app, ["scan", "."])
     assert result.exit_code == 2 and "scan failed: osv-scanner could not run" in result.output
+
+
+def fixed_by(fixed: list[str]) -> Finding:
+    return Finding(
+        id="X", package="django", installed_version="5.0.0", fixed_versions=fixed, severity=None, summary="", sources=[]
+    )
+
+
+def test_fixes_all_picks_the_fix_of_the_installed_line_and_never_a_downgrade() -> None:
+    django = [fixed_by(["4.2.16", "5.0.9", "5.1.1"]), fixed_by(["4.2.15", "5.0.8"])]
+    assert fixes_all("5.0.9", "5.0.0", django)
+    assert not fixes_all("4.2.16", "5.0.0", django), "4.2.16 is below the installed 5.0.0"
+    assert not fixes_all("5.0.8", "5.0.0", django), "5.0.8 leaves the first finding open"
+    assert fixes_all("5.1.1", "5.0.0", django), "a later fix also fixes both"
+
+
+def test_fixes_all_refuses_the_installed_version_itself_and_a_finding_with_no_fix() -> None:
+    assert not fixes_all("5.0.0", "5.0.0", [fixed_by(["5.0.0"])]), "no change fixes nothing"
+    assert not fixes_all("5.0.0", "5.0.0", []), "no change is not a fix, even with nothing to fix"
+    assert not fixes_all("5.1.1", "5.0.0", [fixed_by(["5.0.0"])]), "a fix at the installed version is not above it"
+    assert not fixes_all("5.1.1", "5.0.0", [fixed_by(["5.1.1"]), fixed_by([])]), "a finding with no fix stays open"
+
+
+def test_fixes_all_compares_versions_as_versions_not_as_text() -> None:
+    assert fixes_all("3.1.10", "3.1.2", [fixed_by(["3.1.6"])]), "3.1.10 is above 3.1.6"
+    assert not fixes_all("3.1.6", "3.1.2", [fixed_by(["3.1.10"])])
+    assert not fixes_all("not-a-version", "3.1.2", [fixed_by(["3.1.6"])])

@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from packaging.version import InvalidVersion, Version
 from pydantic import BaseModel, ValidationError
 
 OSV = ["osv-scanner", "scan", "source", "--no-resolve", "--format", "json", "-L"]
@@ -52,6 +53,21 @@ def run_scanner(command: list[str]) -> dict[str, Any]:
 def normalize(name: str) -> str:
     """Normalize a package name as Python packaging does: lowercase, each run of -, _ and . as one -."""
     return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def fixes_all(to_version: str, installed: str, findings: list[Finding]) -> bool:
+    """True when pinning to_version fixes every finding: the one version policy that every check calls.
+
+    to_version must be above installed, and each finding needs a fixed version that is above installed and at or
+    below to_version. A fixed version below installed is for an older release line and fixes nothing here.
+    """
+    try:
+        target, current = Version(to_version), Version(installed)
+        return target > current and all(
+            any(current < Version(fix) <= target for fix in finding.fixed_versions) for finding in findings
+        )
+    except InvalidVersion:
+        return False
 
 
 def parse_pip_audit(data: dict[str, Any]) -> list[Finding]:
