@@ -46,6 +46,15 @@ def fixture(name: str) -> str:
     return (FIXTURES / name).read_text(encoding="utf-8")
 
 
+def body(content: str) -> str:
+    """A tool result's text: lesson 08 wraps it as JSON data, and this reads it either way."""
+    try:
+        wrapped = json.loads(content)
+    except json.JSONDecodeError:
+        return content
+    return str(wrapped["untrusted_data"]) if isinstance(wrapped, dict) and "untrusted_data" in wrapped else content
+
+
 def embed(texts: list[str]) -> list[list[float]]:
     return [VECTORS.get(text, VECTORS[next(iter(VECTORS))]) for text in texts]
 
@@ -160,7 +169,7 @@ def test_run_tests_runs_once_per_run_and_later_requests_get_the_stored_result(
     first, second = (
         [b for b in fake.sent(n)["messages"][-1]["content"] if b["type"] == "tool_result"][0] for n in (1, 2)
     )
-    assert '"exit_code": 1' in first["content"] and '"PASSED": 1' in first["content"], (
+    assert '"exit_code": 1' in body(first["content"]) and '"PASSED": 1' in body(first["content"]), (
         "the tool's text is in the result"
     )
     assert first["content"] == second["content"], "the stored result is sent again unchanged"
