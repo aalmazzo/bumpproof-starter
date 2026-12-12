@@ -43,9 +43,11 @@ chmod +x osv-scanner && mv osv-scanner ~/.local/bin/
 
 The osv-scanner line uses `dpkg` (Debian, Ubuntu). On other Linux, pick `_amd64` or `_arm64` to match `uname -m` (`x86_64` is amd64, `aarch64` is arm64).
 
-Docker on Debian (from https://docs.docker.com/engine/install/debian/):
+Docker on Debian (from https://docs.docker.com/engine/install/debian/). Paste the whole block at once. The parentheses make your shell read all of it before the first `sudo` runs, because `sudo` discards lines pasted after it; `set -e` stops at the first step that fails.
 
 ```bash
+(
+set -e
 sudo apt-get update
 sudo apt-get install -y ca-certificates curl
 sudo install -m 0755 -d /etc/apt/keyrings
@@ -62,6 +64,7 @@ EOF
 sudo apt-get update
 sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 sudo usermod -aG docker "$USER"
+)
 ```
 
 On Ubuntu, use the same steps with `debian` replaced by `ubuntu` in the two download URLs. Other distributions: https://docs.docker.com/engine/install/.
