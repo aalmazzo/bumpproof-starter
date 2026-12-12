@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from bumpproof.container import IMAGE
+
 pytestmark = pytest.mark.machine
 REPO = Path(__file__).resolve().parents[2]
 SENTINEL = "sentinel-value-not-a-real-key"
@@ -47,10 +49,11 @@ def test_python_312_is_installed() -> None:
 
 
 def test_docker_runs_a_container() -> None:
-    result = run("docker", "run", "--rm", "python:3.12", "python", "--version")
+    result = run("docker", "run", "--rm", "--pull", "never", IMAGE, "python", "--version")
     assert result.stdout.startswith("Python 3.12"), (
         f"expected 'Python 3.12.PATCH' from inside a container, got stdout={result.stdout!r} "
-        f"stderr={result.stderr.strip()!r}. Likely cause: Docker is installed but not running."
+        f"stderr={result.stderr.strip()!r}. Likely cause: Docker is not running, "
+        f"or the image is not built: run `docker build -t {IMAGE} docker/`."
     )
 
 

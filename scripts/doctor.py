@@ -13,11 +13,13 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
+from bumpproof.container import IMAGE
+
 REPO = Path(__file__).resolve().parents[1]
 COMMANDS = {
     "uv": ["uv", "--version"],
     "python 3.12": ["uv", "python", "find", "3.12"],
-    "docker": ["docker", "run", "--rm", "python:3.12", "python", "--version"],
+    "docker": ["docker", "run", "--rm", "--pull", "never", IMAGE, "python", "--version"],
     "osv-scanner": ["osv-scanner", "--version"],
     "pip-audit": ["pip-audit", "--version"],
 }
@@ -42,8 +44,13 @@ def run_check(name: str, command: list[str]) -> Check:
         return Check(name, False, f"{command[0]} not found on PATH")
     except subprocess.TimeoutExpired:
         return Check(name, False, "timed out after 600 s")
-    lines = (result.stdout or result.stderr).strip().splitlines()
-    return Check(name, result.returncode == 0, lines[0] if lines else "(no output)")
+    if result.returncode == 0:
+        lines = result.stdout.strip().splitlines()
+        return Check(name, True, lines[0] if lines else "(no output)")
+    if "No such image" in result.stderr:
+        return Check(name, False, f"{IMAGE} not built: run docker build -t {IMAGE} docker/")
+    lines = [line for line in result.stderr.strip().splitlines() if not line.startswith("Run 'docker")]
+    return Check(name, False, lines[-1] if lines else "(no output)")
 
 
 def key_check(env: dict[str, str]) -> Check:

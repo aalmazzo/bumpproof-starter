@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import urllib.error
 from pathlib import Path
@@ -13,6 +14,29 @@ def test_run_check_ok() -> None:
 def test_run_check_missing_command() -> None:
     check = doctor.run_check("x", ["no-such-tool-xyz"])
     assert not check.ok
+
+
+def test_docker_check_runs_the_course_image_without_pulling() -> None:
+    command = doctor.COMMANDS["docker"]
+    assert doctor.IMAGE in command
+    assert command[command.index("--pull") + 1] == "never"
+
+
+def test_run_check_reports_a_missing_image_with_the_build_command(monkeypatch) -> None:
+    stderr = "docker: Error response from daemon: No such image: bumpproof-runner:0.4.0\n\nRun 'docker run --help'"
+    fake = subprocess.CompletedProcess([], 125, stdout="", stderr=stderr)
+    monkeypatch.setattr(doctor.subprocess, "run", lambda *a, **k: fake)
+    check = doctor.run_check("docker", doctor.COMMANDS["docker"])
+    assert not check.ok
+    assert check.detail == f"{doctor.IMAGE} not built: run docker build -t {doctor.IMAGE} docker/"
+
+
+def test_run_check_failure_detail_is_the_last_error_line(monkeypatch) -> None:
+    fake = subprocess.CompletedProcess(
+        [], 1, stdout="", stderr="first\nCannot connect to the Docker daemon\nRun 'docker run --help'"
+    )
+    monkeypatch.setattr(doctor.subprocess, "run", lambda *a, **k: fake)
+    assert doctor.run_check("docker", ["docker"]).detail == "Cannot connect to the Docker daemon"
 
 
 def test_key_check() -> None:

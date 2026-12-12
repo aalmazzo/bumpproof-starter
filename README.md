@@ -8,7 +8,7 @@ bumpproof finds known vulnerabilities in a Python project's pinned dependencies,
 |---|---|---|
 | Python | 3.12 | the code (uv installs it for you) |
 | uv | 0.13.9 | environments, the lock file, builds |
-| Docker | 28.3.3 (tested) | the container that runs third-party tests |
+| Docker | 28.3.3 (macOS, Colima) and 29.10.2 (Debian 12), tested | the container that runs third-party tests |
 | osv-scanner | 2.7.1 | vulnerability scan, source one |
 | pip-audit | 2.10.1 | vulnerability scan, source two |
 
@@ -18,6 +18,7 @@ macOS (Homebrew, and Colima as the Docker engine; Docker Desktop also works):
 
 ```bash
 curl -LsSf https://astral.sh/uv/0.13.9/install.sh | sh
+source $HOME/.local/bin/env
 brew install colima docker
 colima start
 uv python install 3.12
@@ -33,13 +34,39 @@ Linux:
 
 ```bash
 curl -LsSf https://astral.sh/uv/0.13.9/install.sh | sh
+source $HOME/.local/bin/env
 uv python install 3.12
 uv tool install pip-audit==2.10.1
-curl -L -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+curl -L -o osv-scanner https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_$(dpkg --print-architecture)
 chmod +x osv-scanner && mv osv-scanner ~/.local/bin/
 ```
 
-Use `osv-scanner_linux_arm64` on an ARM machine. For Docker, follow https://docs.docker.com/engine/install/ and make sure your user can run `docker run hello-world`.
+The osv-scanner line uses `dpkg` (Debian, Ubuntu). On other Linux, pick `_amd64` or `_arm64` to match `uname -m` (`x86_64` is amd64, `aarch64` is arm64).
+
+Docker on Debian (from https://docs.docker.com/engine/install/debian/):
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker "$USER"
+```
+
+On Ubuntu, use the same steps with `debian` replaced by `ubuntu` in the two download URLs. Other distributions: https://docs.docker.com/engine/install/.
+
+Log out and back in (or open a new terminal) so the group applies, then run `docker info`; it must print a Server section. If it says the daemon is not running, run `sudo systemctl start docker`, or `sudo service docker start` where there is no systemd (WSL, containers). Then run `docker run --rm hello-world`.
 
 Check the result:
 
@@ -49,8 +76,15 @@ uv --version && osv-scanner --version && pip-audit --version && docker --version
 
 ## Get the code
 
+Either create your own copy: on https://github.com/aalmazzo/bumpproof-starter choose "Use this template", then "Create a new repository", and clone your copy into a folder named `bumpproof`. Or clone the starter directly:
+
 ```bash
-git clone <URL of this repository> bumpproof
+git clone https://github.com/aalmazzo/bumpproof-starter.git bumpproof
+```
+
+Then:
+
+```bash
 cd bumpproof
 uv sync --locked
 ```
