@@ -121,8 +121,12 @@ def test_the_budget_stops_the_run_before_the_next_request_is_sent() -> None:
 def test_an_overloaded_model_falls_back_once_and_the_backup_prices_the_call() -> None:
     api = FakeApi(OVERLOADED, ok("lesson_01/end_turn.json"))
     gw = gateway.Gateway(api.anthropic(), CONFIG.prices, 1.0, {SONNET: HAIKU})
-    message = gw.create(model=SONNET, max_tokens=64, messages=[{"role": "user", "content": "What is a token?"}])
+    request = {"model": SONNET, "max_tokens": 64, "messages": [{"role": "user", "content": "What is a token?"}]}
+    message = gw.create(**request, thinking={"type": "disabled"})
     assert [sent["model"] for sent in api.sent] == [SONNET, HAIKU]
+    assert [sent["thinking"] for sent in api.sent] == [{"type": "between_tools"}, {"type": "disabled"}], (
+        "Sonnet 5.5 refuses thinking disabled; each model gets its own value for thinking off"
+    )
     assert gw.fell_back == 1 and gw.spend_usd == pytest.approx(cost_usd(message.usage, CONFIG.prices[HAIKU]))
 
     api = FakeApi(OVERLOADED)
@@ -181,6 +185,9 @@ def test_score_runs_each_model_a_route_or_fallback_can_reach_with_no_fallback(mo
         "fix on claude-haiku-5-5",
     ]
     assert [sent["model"] for sent in api.sent] == [HAIKU] * 11 + [SONNET] * 5 + [HAIKU] * 5
+    assert [sent["thinking"]["type"] for sent in api.sent] == ["disabled"] * 11 + ["between_tools"] * 5 + [
+        "disabled"
+    ] * 5
     assert gw.fell_back == 0
 
 
