@@ -118,6 +118,18 @@ def test_remember_keeps_failures_only_and_withholds_a_secret_before_it_reaches_t
     assert "sk_live" not in json.dumps(stored), "the secret never reaches the file"
 
 
+def test_remember_skips_a_verdict_the_gate_could_not_reach(store: memory.Memory, repo: Path) -> None:
+    tried = {
+        "3.1.6": Verdict(passed=False, reasons=["tests: exit code None, 0 passed"], infrastructure=True),
+        "3.1.7": Verdict(passed=False, reasons=["rescan: osv-scanner is not installed"], infrastructure=True),
+        "3.1.8": FAILED,
+    }
+    assert store.remember(repo, "jinja2", tried, DAY0) == 1
+    assert list(store.recall(repo, "jinja2", DAY0)) == ["3.1.8"], (
+        "a timeout or a scan error says nothing about the version"
+    )
+
+
 def test_recall_reads_one_repo_and_package_and_forgets_after_expire_days(
     store: memory.Memory, repo: Path, tmp_path: Path
 ) -> None:

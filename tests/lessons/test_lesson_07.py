@@ -184,6 +184,28 @@ def test_verify_fails_on_a_leftover_finding_on_exit_0_with_no_passed_test_and_on
     fakes.container_result = None
 
 
+def test_verify_marks_a_container_timeout_as_infrastructure_and_a_real_failure_as_not(fakes: Fakes, repo: Path) -> None:
+    fakes.container_result = RunResult(exit_code=None, stdout="", stderr="timed out after 600 s")
+    timeout = agent.verify(repo, "jinja2", "3.1.6")
+    assert not timeout.passed and timeout.infrastructure, "the version was never judged"
+    fakes.container_result = RunResult(
+        exit_code=1, stdout="short test summary info\nPASSED a::b\nFAILED a::c - boom\n", stderr=""
+    )
+    failed = agent.verify(repo, "jinja2", "3.1.6")
+    assert not failed.passed and not failed.infrastructure, "a failing test is the version's own failure"
+    fakes.leftover = FINDINGS[:1]
+    fakes.container_result = RunResult(exit_code=None, stdout="", stderr="timed out after 600 s")
+    assert not agent.verify(repo, "jinja2", "3.1.6").infrastructure, "a finding left open already fails it"
+
+
+def test_verify_marks_a_scan_error_in_the_rescan_as_infrastructure(fakes: Fakes, repo: Path) -> None:
+    fakes.scan_error = ScanError("osv-scanner is not installed")
+    assert agent.verify(repo, "jinja2", "3.1.6").infrastructure
+    fakes.scan_error = None
+    fakes.leftover = FINDINGS[:1]
+    assert not agent.verify(repo, "jinja2", "3.1.6").infrastructure, "a leftover finding is a real failure"
+
+
 def test_verify_never_writes_through_a_manifest_that_is_a_symlink(fakes: Fakes, tmp_path: Path) -> None:
     outside = tmp_path / "outside.txt"
     outside.write_text("Jinja2==3.1.2\n", encoding="utf-8")

@@ -7,8 +7,11 @@ LiteLLM client both send their requests to a fake transport that records them.
 
 from __future__ import annotations
 
+import importlib.abc
+import importlib.util
 import json
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -18,7 +21,7 @@ import httpx
 import httpx2
 import pytest
 
-os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")  # LiteLLM reads its bundled price map, not the network
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")  # keeps this file's own LiteLLM import offline
 
 from bumpproof import context, gateway
 from bumpproof.agent import Fix
@@ -293,3 +296,24 @@ def test_run_sends_each_step_to_the_model_its_task_names(monkeypatch: pytest.Mon
     ws: Any = type("Ws", (), {"repo": ROOT / "evals" / "sample_app"})()
     gateway.run(gateway.Gateway(FakeApi().anthropic(), CONFIG.prices, 1.0, {}), config, ws, "jinja2")
     assert used == [("explain", SONNET), ("plan", HAIKU), ("fix", "claude-opus-5-5")]
+
+
+def test_litellm_client_asks_for_the_bundled_price_map_before_litellm_loads(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[str | None] = []
+
+    class FakeLiteLLM(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+        """A stand-in whose import records the variable, which the real package reads while it loads."""
+
+        def find_spec(self, name: str, *args: Any) -> Any:
+            return importlib.util.spec_from_loader(name, self) if name == "litellm" else None
+
+        def exec_module(self, module: Any) -> None:
+            seen.append(os.environ.get("LITELLM_LOCAL_MODEL_COST_MAP"))
+            module.completion = lambda **kwargs: (_ for _ in ()).throw(RuntimeError("stop"))
+
+    monkeypatch.delenv("LITELLM_LOCAL_MODEL_COST_MAP")
+    monkeypatch.delitem(sys.modules, "litellm", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [FakeLiteLLM(), *sys.meta_path])
+    with pytest.raises(RuntimeError, match="stop"):
+        gateway.LiteLLMClient().create(model=HAIKU, max_tokens=8, messages=[{"role": "user", "content": "hi"}])
+    assert seen == ["True"], "the variable is set before litellm loads, so it never downloads its price map"

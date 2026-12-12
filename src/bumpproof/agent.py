@@ -31,10 +31,15 @@ MAX_SPEND_USD = 0.01  # project choice: model dollars in one agent run, checked 
 
 
 class Verdict(BaseModel):
-    """The verify gate's answer and every reason it failed."""
+    """The verify gate's answer and every reason it failed.
+
+    infrastructure is True when the gate could not run (the container timed out, or the rescan failed), so the
+    version itself was not judged and memory does not keep the failure.
+    """
 
     passed: bool
     reasons: list[str]
+    infrastructure: bool = False
 
 
 class Fix(BaseModel):
@@ -79,12 +84,13 @@ def verify(repo: Path, package: str, to_version: str) -> Verdict:
         try:
             reasons = [f"rescan: {f.id} still open" for f in scan(copy) if normalize(f.package) == normalize(package)]
         except ScanError as error:
-            return Verdict(passed=False, reasons=[f"rescan: {error}"])
+            return Verdict(passed=False, reasons=[f"rescan: {error}"], infrastructure=True)
         result = run_in_container(copy, INSTALL_AND_TEST, network=True)
     passed = sum(outcome == "PASSED" for outcome in parse_pytest(result.stdout).outcomes.values())
+    timed_out = result.exit_code is None and not reasons  # no leftover finding: the version was not judged
     if result.exit_code != 0 or passed == 0:
         reasons.append(f"tests: exit code {result.exit_code}, {passed} passed")
-    return Verdict(passed=not reasons, reasons=reasons)
+    return Verdict(passed=not reasons, reasons=reasons, infrastructure=timed_out)
 
 
 def verify_once(repo: Path, package: str, to_version: str, tried: dict[str, Verdict]) -> Verdict:
