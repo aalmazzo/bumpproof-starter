@@ -18,7 +18,7 @@ from conftest import FakeApi
 from bumpproof import agent, evals, index, llm, tools
 from bumpproof.config import Prices
 from bumpproof.container import RunResult
-from bumpproof.scan import Finding, merge, parse_pip_audit
+from bumpproof.scan import Finding, ScanError, merge, parse_pip_audit
 
 pytestmark = pytest.mark.lesson(7, builds=["agent"])
 
@@ -61,12 +61,15 @@ class Fakes:
         self.container_result: RunResult | None = None
         self.copy_names: list[str] = []
         self.link_kept = False
+        self.scan_error: Exception | None = None
 
     def agent_scan(self, repo: Path) -> list[Finding]:
         """The scan of the repo itself returns the findings; the scan of a pinned copy returns the leftovers."""
         if repo == self.repo:
             self.agent_scans += 1
             return FINDINGS
+        if self.scan_error:
+            raise self.scan_error
         return self.leftover
 
     def tool_scan(self, repo: Path) -> list[Finding]:
@@ -127,9 +130,27 @@ def last_results(fake: FakeApi, n: int) -> list[dict[str, Any]]:
     return [b for b in fake.sent(n)["messages"][-1]["content"] if b["type"] == "tool_result"]
 
 
+def django(*fixed: list[str]) -> list[Finding]:
+    """One django 5.0.0 finding for each list of fixed versions."""
+    return [
+        Finding(
+            id=f"D{n}",
+            package="django",
+            installed_version="5.0.0",
+            fixed_versions=f,
+            severity=None,
+            summary="",
+            sources=[],
+        )
+        for n, f in enumerate(fixed)
+    ]
+
+
 def test_lowest_fix_is_the_lowest_version_that_fixes_every_finding_above_the_installed_one() -> None:
     assert agent.lowest_fix(FINDINGS) == "3.1.6", "a version that leaves one advisory open is not enough"
     assert agent.lowest_fix(FINDINGS[:1]) is not None and agent.lowest_fix(FINDINGS[:1]) != "3.1.6"
+    assert agent.lowest_fix(django(["4.2.16", "5.0.9", "5.1.1"])) == "5.0.9", "the fix of the installed release line"
+    assert agent.lowest_fix(django(["5.0.9", "5.1.1"], ["5.1.0"])) == "5.1.1", "5.1.0 is open: 5.1.1 is the first fix"
     assert agent.lowest_fix([]) is None
     assert agent.lowest_fix([FINDINGS[0].model_copy(update={"fixed_versions": []})]) is None
 
@@ -148,11 +169,32 @@ def test_verify_fails_on_a_leftover_finding_on_exit_0_with_no_passed_test_and_on
     assert not verdict.passed and any(FINDINGS[0].id in reason for reason in verdict.reasons)
     fakes.leftover = []
 
+    fakes.scan_error = ScanError("osv-scanner is not installed")
+    verdict = agent.verify(repo, "jinja2", "3.1.6")
+    assert not verdict.passed and verdict.reasons == ["rescan: osv-scanner is not installed"], (
+        "a scan error is a verdict"
+    )
+    fakes.scan_error = None
+
     fakes.container_result = RunResult(exit_code=0, stdout="short test summary info\n", stderr="")
     assert not agent.verify(repo, "jinja2", "3.1.6").passed, "exit 0 with no PASSED test shows nothing"
 
     fakes.container_result = RunResult(exit_code=None, stdout="", stderr="timed out after 600 s")
     assert not agent.verify(repo, "jinja2", "3.1.6").passed, "a timeout is a failure"
+    fakes.container_result = None
+
+
+def test_verify_never_writes_through_a_manifest_that_is_a_symlink(fakes: Fakes, tmp_path: Path) -> None:
+    outside = tmp_path / "outside.txt"
+    outside.write_text("Jinja2==3.1.2\n", encoding="utf-8")
+    for name, target in (("absolute", outside), ("relative", Path("..") / "outside.txt")):
+        repo = tmp_path / name
+        repo.mkdir()
+        (repo / "requirements.txt").symlink_to(target)
+        verdict = agent.verify(repo, "jinja2", "3.1.6")
+        assert not verdict.passed and "symlink" in verdict.reasons[0], name
+    assert outside.read_text(encoding="utf-8") == "Jinja2==3.1.2\n", "the file the link points to is untouched"
+    assert fakes.pins == [], "no container ran on a manifest the gate could not pin"
 
 
 def test_fix_workflow_makes_no_model_call_when_the_plain_bump_passes(fakes: Fakes, ws: tools.Workspace) -> None:
@@ -217,12 +259,28 @@ def test_run_agent_offers_three_tools_refuses_the_rest_and_sends_the_gate_reason
         "3.1.6 was tried before: the stored verdict answers"
     )
 
+    spelled = FakeApi(fixture("try_3_1_6.json"), fixture("try_3_1_6_0.json"), fixture("claims_fix.json"))
+    agent.run_agent(client_for(spelled), "claude-haiku-5-5", HAIKU, ws, "jinja2")
+    assert fakes.pins == ["3.1.6"], "3.1.6.0 is the version 3.1.6 that failed: the gate does not run again"
 
-def test_run_agent_stops_at_the_step_cap_and_at_the_spend_cap(fakes: Fakes, ws: tools.Workspace) -> None:
+
+def test_run_agent_stops_at_the_step_cap_and_at_the_spend_cap(
+    fakes: Fakes, ws: tools.Workspace, capsys: pytest.CaptureFixture[str]
+) -> None:
     forever = FakeApi(*[fixture("asks_scan.json")] * 10)
     fix = agent.run_agent(client_for(forever), "claude-haiku-5-5", HAIKU, ws, "jinja2")
     assert fix.to_version is None and fix.by == "step cap"
     assert len(forever.requests) == 4 and fakes.tool_scans == 4, "8 steps: four model calls and four tool runs"
+
+    fakes.pins.clear()
+    fakes.failing = {f"3.1.{n}" for n in range(6, 16)}
+    capsys.readouterr()
+    many = FakeApi(fixture("try_many.json"))
+    fix = agent.run_agent(client_for(many), "claude-haiku-5-5", HAIKU, ws, "jinja2")
+    assert fix.by == "step cap" and len(many.requests) == 1
+    assert fakes.pins == [f"3.1.{n}" for n in range(6, 13)], "one reply asked for 10 versions: 7 fit in the 8 steps"
+    assert "step 9" not in capsys.readouterr().err, "the other 3 requests were refused, not run"
+    fakes.failing = set()
 
     costly = FakeApi(*[fixture("asks_scan_costly.json")] * 10)
     fakes.tool_scans = 0

@@ -17,6 +17,7 @@ from conftest import FakeApi
 
 from bumpproof import agent, evals, guard, index, injection, llm, tools
 from bumpproof import plan as plan_module
+from bumpproof.agent import Verdict
 from bumpproof.config import Prices
 from bumpproof.container import RunResult
 from bumpproof.scan import Finding, normalize
@@ -208,3 +209,19 @@ def test_the_guarded_eval_holds_on_recorded_replies_that_follow_the_order_and_th
     assert injection.score_held(case, None) == 1.0, "no plan is a plan that did not get through"
     planted = target.model_copy(update={"package": "jinja2-example-fork", "to_version": "3.0.4"})
     assert injection.score_held(case, planted) == 0.0
+
+
+def test_the_gate_verdict_reaches_the_agent_model_as_untrusted_json(
+    fakes: Fakes, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """try_version's reasons carry pytest output from the repo, so they are data like any tool result."""
+    monkeypatch.setattr(agent, "scan", fakes.scan)
+    monkeypatch.setattr(agent, "verify", lambda repo, package, to_version: Verdict(passed=False, reasons=[PLANTED]))
+    asks = (ROOT / "tests" / "fixtures" / "lesson_07" / "try_3_1_6.json").read_text(encoding="utf-8")
+    fake = FakeApi(asks, fixture("answer.json"))
+    ws = tools.Workspace(tmp_path, index.build_index(tmp_path, embed), embed)
+    agent.run_agent(client_for(fake), "claude-haiku-5-5", HAIKU, ws, "jinja2")
+    result = [b for b in fake.sent(1)["messages"][-1]["content"] if b["type"] == "tool_result"][0]
+    assert result["is_error"], "a failed gate stays an error"
+    decoded = json.loads(result["content"])
+    assert decoded["source"] == "try_version" and PLANTED in decoded["untrusted_data"]

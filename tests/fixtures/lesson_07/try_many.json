@@ -1,0 +1,135 @@
+{
+  "id": "msg_0714",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_07m0",
+      "name": "try_version",
+      "input": {
+        "to_version": "3.1.6"
+      },
+      "caller": {
+        "type": "direct"
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_07m1",
+      "name": "try_version",
+      "input": {
+        "to_version": "3.1.7"
+      },
+      "caller": {
+        "type": "direct"
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_07m2",
+      "name": "try_version",
+      "input": {
+        "to_version": "3.1.8"
+      },
+      "caller": {
+        "type": "direct"
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_07m3",
+      "name": "try_version",
+      "input": {
+        "to_version": "3.1.9"
+      },
+      "caller": {
+        "type": "direct"
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_07m4",
+      "name": "try_version",
+      "input": {
+        "to_version": "3.1.10"
+      },
+      "caller": {
+        "type": "direct"
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_07m5",
+      "name": "try_version",
+      "input": {
+        "to_version": "3.1.11"
+      },
+      "caller": {
+        "type": "direct"
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_07m6",
+      "name": "try_version",
+      "input": {
+        "to_version": "3.1.12"
+      },
+      "caller": {
+        "type": "direct"
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_07m7",
+      "name": "try_version",
+      "input": {
+        "to_version": "3.1.13"
+      },
+      "caller": {
+        "type": "direct"
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_07m8",
+      "name": "try_version",
+      "input": {
+        "to_version": "3.1.14"
+      },
+      "caller": {
+        "type": "direct"
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_07m9",
+      "name": "try_version",
+      "input": {
+        "to_version": "3.1.15"
+      },
+      "caller": {
+        "type": "direct"
+      }
+    }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 500,
+    "output_tokens": 40,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "server_tool_use": null,
+    "service_tier": "standard"
+  }
+}

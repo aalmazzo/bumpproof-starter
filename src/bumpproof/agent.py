@@ -10,6 +10,7 @@ from typing import Any, NoReturn, cast
 
 import anthropic
 from anthropic.types import Message, ToolParam
+from packaging.version import Version
 from pydantic import BaseModel, ConfigDict, Field
 
 from bumpproof.config import Prices, load_config
@@ -18,7 +19,7 @@ from bumpproof.cost import cost_usd
 from bumpproof.evals import Case, load_cases, run_eval
 from bumpproof.index import build_index, load_embedder
 from bumpproof.llm import create_client
-from bumpproof.scan import normalize, scan
+from bumpproof.scan import ScanError, normalize, scan
 from bumpproof.tools import Workspace
 
 FIX_CASES = Path("evals/fix.jsonl")
@@ -68,12 +69,17 @@ def verify(repo: Path, package: str, to_version: str) -> Verdict:
         copy = Path(tmp) / "repo"
         shutil.copytree(repo, copy, symlinks=True, ignore=shutil.ignore_patterns(".git", ".venv"))
         manifest = copy / "requirements.txt"
+        if manifest.is_symlink():
+            return Verdict(passed=False, reasons=["requirements.txt is a symlink; the gate does not write through one"])
         pin = re.compile(rf"^(?P<name>{name_pattern(package)})==\S+$", re.IGNORECASE | re.MULTILINE)
         text, pins = pin.subn(lambda m: f"{m['name']}=={to_version}", manifest.read_text(encoding="utf-8"))
         if pins != 1:
             return Verdict(passed=False, reasons=[f"requirements.txt pins {package} {pins} times, not once"])
         manifest.write_text(text, encoding="utf-8")
-        reasons = [f"rescan: {f.id} still open" for f in scan(copy) if normalize(f.package) == normalize(package)]
+        try:
+            reasons = [f"rescan: {f.id} still open" for f in scan(copy) if normalize(f.package) == normalize(package)]
+        except ScanError as error:
+            return Verdict(passed=False, reasons=[f"rescan: {error}"])
         result = run_in_container(copy, INSTALL_AND_TEST, network=True)
     passed = sum(outcome == "PASSED" for outcome in parse_pytest(result.stdout).outcomes.values())
     if result.exit_code != 0 or passed == 0:
@@ -82,10 +88,14 @@ def verify(repo: Path, package: str, to_version: str) -> Verdict:
 
 
 def verify_once(repo: Path, package: str, to_version: str, tried: dict[str, Verdict]) -> Verdict:
-    """verify, but a version already in tried is not run again: its stored verdict comes back."""
-    if to_version not in tried:
-        tried[to_version] = verify(repo, package, to_version)
-    return tried[to_version]
+    """verify, but a version already in tried is not run again: its stored verdict comes back.
+
+    Versions are compared as versions, so 3.1.6.0 is the 3.1.6 that was tried.
+    """
+    same = next((v for v in tried if Version(v) == Version(to_version)), to_version)
+    if same not in tried:
+        tried[same] = verify(repo, package, to_version)
+    return tried[same]
 
 
 def fix_workflow(*args: object, **kwargs: object) -> NoReturn:
