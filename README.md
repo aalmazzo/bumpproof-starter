@@ -66,7 +66,7 @@ sudo usermod -aG docker "$USER"
 
 On Ubuntu, use the same steps with `debian` replaced by `ubuntu` in the two download URLs. Other distributions: https://docs.docker.com/engine/install/.
 
-Log out and back in (or open a new terminal) so the group applies, then run `docker info`; it must print a Server section. If it says the daemon is not running, run `sudo systemctl start docker`, or `sudo service docker start` where there is no systemd (WSL, containers). Then run `docker run --rm hello-world`.
+Log out and back in, or run `newgrp docker` in this terminal, so the group applies (a new terminal window on a desktop keeps the old groups), then run `docker info`; it must print a Server section. If it says the daemon is not running, run `sudo systemctl start docker`, or `sudo service docker start` where there is no systemd (WSL, containers). Then run `docker run --rm hello-world`.
 
 Check the result:
 
