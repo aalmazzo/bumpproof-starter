@@ -34,6 +34,8 @@ models = [
 ]
 
 [tool.pytest.ini_options]
+# evals/ holds sample apps with tests of their own (evals/fix_app); only tests/ is this project's suite.
+testpaths = ["tests"]
 markers = [
     "machine: checks this computer's tools; CI deselects it",
     "lesson(n, builds): a lesson's acceptance test; skipped in the full suite while its modules are stubs",

@@ -1,0 +1,5 @@
+{"id": "q1-vulnerable-deps", "input": {"question": "Which of my dependencies have known vulnerabilities?"}, "expected": {"tool": "scan_dependencies"}}
+{"id": "q2-uploaded-templates", "input": {"question": "Where does the app render a template that a customer uploaded?"}, "expected": {"tool": "search_code"}}
+{"id": "q3-tests-pass", "input": {"question": "Do the app's tests still pass as the code is now?"}, "expected": {"tool": "run_tests"}}
+{"id": "q4-requests-verify", "input": {"question": "Does the app check TLS certificates when it calls the shipping API?"}, "expected": {"tool": "search_code"}}
+{"id": "q5-profile-html", "input": {"question": "Which file builds the HTML of the profile page?"}, "expected": {"tool": "search_code"}}
