@@ -54,7 +54,7 @@ def test_cost_is_tokens_times_price_per_million() -> None:
     assert cost.cost_usd(usage, HAIKU) == pytest.approx(0.10 + 0.10)
 
 
-def test_the_request_holds_the_model_system_prompt_messages_and_max_tokens() -> None:
+def test_the_request_holds_the_model_system_prompt_messages_max_tokens_and_thinking_off() -> None:
     fake = FakeApi("end_turn.json")
     call(fake, max_tokens=64)
     assert fake.sent() == {
@@ -62,6 +62,7 @@ def test_the_request_holds_the_model_system_prompt_messages_and_max_tokens() -> 
         "max_tokens": 64,
         "system": "Answer in one sentence.",
         "messages": [{"role": "user", "content": "What is a token?"}],
+        "thinking": {"type": "disabled"},
     }
 
 

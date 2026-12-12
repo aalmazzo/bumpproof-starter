@@ -136,6 +136,7 @@ def test_the_loop_runs_each_tool_sends_the_results_back_and_returns_the_final_te
     answer = loop(fake, ws)
     assert answer.startswith("jinja2 3.1.2 has five advisories")
     assert len(fake.requests) == 2
+    assert [fake.sent(n)["thinking"] for n in (0, 1)] == [{"type": "disabled"}] * 2, "every turn sends thinking off"
     turns = fake.sent(1)["messages"]
     assert [m["role"] for m in turns] == ["user", "assistant", "user"]
     results = [block for block in turns[2]["content"] if block["type"] == "tool_result"]

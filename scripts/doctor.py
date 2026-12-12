@@ -46,7 +46,8 @@ def run_check(name: str, command: list[str]) -> Check:
         return Check(name, False, "timed out after 600 s")
     if result.returncode == 0:
         lines = result.stdout.strip().splitlines()
-        return Check(name, True, lines[0] if lines else "(no output)")
+        detail = lines[0] if lines else "(no output)"
+        return Check(name, True, f"ran python in {IMAGE}: {detail}" if command[0] == "docker" else detail)
     if "No such image" in result.stderr:
         return Check(name, False, f"{IMAGE} not built: run docker build -t {IMAGE} docker/")
     lines = [line for line in result.stderr.strip().splitlines() if not line.startswith("Run 'docker")]

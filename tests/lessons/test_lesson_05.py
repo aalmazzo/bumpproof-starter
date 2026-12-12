@@ -161,6 +161,7 @@ def test_answer_sends_the_sources_and_the_advisory_and_checks_citations(monkeypa
     chunks = [c for c in index.chunk_repo(SAMPLE_APP) if c.id == "src/app/themes.py:1"]
     message = search.answer(client, "claude-haiku-5-5", HAIKU, STR_FORMAT, chunks)
     body = fake.sent(0)
+    assert body["thinking"] == {"type": "disabled"}, "thinking would spend the max_tokens the answer needs"
     assert body["system"] == search.ANSWER, "the citation instruction goes in the system prompt"
     content = body["messages"][0]["content"]
     assert f'<source id="src/app/themes.py:1">\n{chunks[0].text}\n</source>' in content, "each chunk is a <source>"

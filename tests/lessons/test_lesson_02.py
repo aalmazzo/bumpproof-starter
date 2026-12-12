@@ -46,6 +46,7 @@ def test_the_request_asks_for_json_that_matches_the_plan_schema() -> None:
     fake = FakeApi(fixture("valid.json"))
     call(fake)
     body = fake.sent(0)
+    assert body["thinking"] == {"type": "disabled"}, "thinking would spend the max_tokens the plan needs"
     schema = body["output_config"]["format"]
     assert schema["type"] == "json_schema"
     assert set(schema["schema"]["required"]) == {"package", "from_version", "to_version", "reason", "risk"}

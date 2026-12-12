@@ -131,6 +131,7 @@ def test_the_judge_sees_the_rubric_the_advisory_the_lines_and_the_explanation() 
     verdict = evals.judge(client(fake), "claude-haiku-5-5", HAIKU, case, "EXPLANATION-UNDER-TEST")
     assert verdict == "pass"
     body = fake.sent(0)
+    assert body["thinking"] == {"type": "disabled"}, "thinking would spend the max_tokens the verdict needs"
     assert body["system"] == evals.RUBRIC, "the rubric goes in the system prompt"
     text = body["messages"][0]["content"]
     assert explain.render_advisory(evals.finding_of(case)) in text, "the judge must see the advisory the explainer saw"

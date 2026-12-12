@@ -321,6 +321,7 @@ def test_the_tool_choice_fixtures_are_scored_with_run_eval() -> None:
     report = evals.run_eval("tool_choice", cases, attempt, agent.score_tool, 1, 0.80)
     assert report.mean() == 1.0 and report.passed()
     body = fake.sent(0)
+    assert body["thinking"] == {"type": "disabled"}, "thinking would spend the max_tokens the tool choice needs"
     assert [t["name"] for t in body["tools"]] == ["scan_dependencies", "search_code", "run_tests"]
     assert "system" not in body, "no system prompt: the score measures the tool descriptions"
     wrong = evals.run_eval("tool_choice", cases, lambda case: "run_tests", agent.score_tool, 1, 0.80)

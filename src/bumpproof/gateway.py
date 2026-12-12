@@ -54,7 +54,7 @@ class Gateway:
         raise NotImplementedError("Lesson 10 builds this")
 
 
-TEXT_KEYS = {"model", "max_tokens", "system", "messages"}
+TEXT_KEYS = {"model", "max_tokens", "system", "messages", "thinking"}
 
 
 def text_of(content: Any) -> str:

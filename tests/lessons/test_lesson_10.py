@@ -151,6 +151,7 @@ def test_the_litellm_client_returns_the_same_message_and_refuses_what_it_cannot_
         "max_tokens": 64,
         "system": "Answer in one sentence.",
         "messages": [{"role": "user", "content": "What is a token?"}],
+        "thinking": {"type": "disabled"},
     }
     through_litellm = client.messages.create(**request)
     direct = api.anthropic().messages.create(**request)
@@ -160,6 +161,7 @@ def test_the_litellm_client_returns_the_same_message_and_refuses_what_it_cannot_
         direct.usage.output_tokens,
     )
     assert api.sent[0]["model"] == HAIKU and "Answer in one sentence." in json.dumps(api.sent[0]["system"])
+    assert api.sent[0]["thinking"] == api.sent[1]["thinking"] == {"type": "disabled"}, "LiteLLM sends thinking off too"
     with pytest.raises(ValueError, match="does not translate tools"):
         client.messages.create(**request, tools=[])
     assert len(api.sent) == 2

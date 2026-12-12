@@ -31,6 +31,13 @@ def test_run_check_reports_a_missing_image_with_the_build_command(monkeypatch) -
     assert check.detail == f"{doctor.IMAGE} not built: run docker build -t {doctor.IMAGE} docker/"
 
 
+def test_the_docker_check_says_the_python_version_came_from_the_runner_image(monkeypatch) -> None:
+    fake = subprocess.CompletedProcess([], 0, stdout="Python 3.12.13\n", stderr="")
+    monkeypatch.setattr(doctor.subprocess, "run", lambda *a, **k: fake)
+    check = doctor.run_check("docker", doctor.COMMANDS["docker"])
+    assert check.ok and check.detail == f"ran python in {doctor.IMAGE}: Python 3.12.13"
+
+
 def test_run_check_failure_detail_is_the_last_error_line(monkeypatch) -> None:
     fake = subprocess.CompletedProcess(
         [], 1, stdout="", stderr="first\nCannot connect to the Docker daemon\nRun 'docker run --help'"

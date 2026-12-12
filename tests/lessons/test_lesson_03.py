@@ -82,6 +82,7 @@ def test_prefix_is_identical() -> None:
     assert system[-1]["text"] == context.render_repo(ctx)
     for n, finding in enumerate((first, second)):
         sent = fake.sent(n)
+        assert sent["thinking"] == {"type": "disabled"}, "thinking would spend the max_tokens the reply needs"
         assert finding.id not in json.dumps(sent["system"])
         assert [m["role"] for m in sent["messages"]] == ["user"]
         content = sent["messages"][0]["content"]
