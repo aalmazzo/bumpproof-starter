@@ -72,3 +72,16 @@ def test_real_container_runs_the_sample_tests() -> None:
         f"expected exit code 1 and the recorded outcomes, got {result.exit_code}, {report.outcomes} and:\n"
         f"{result.stderr[-500:]}Likely cause: sample_stdout.txt was recorded from another version of sample_tests.py."
     )
+
+
+@pytest.mark.machine
+def test_real_container_installs_the_requirements_then_runs_the_tests() -> None:
+    from bumpproof.agent import INSTALL_AND_TEST
+
+    fix_app = HERE.parent.parent / "evals" / "fix_app"
+    result = run_in_container(fix_app, INSTALL_AND_TEST, network=True)
+    report = parse_pytest(result.stdout)
+    assert result.exit_code == 0 and len(report.outcomes) == 2, (
+        f"expected exit code 0 and 2 passed tests in evals/fix_app, got {result.exit_code}, {report.outcomes} and:\n"
+        f"{result.stderr[-500:]}Likely cause: pip writes outside /tmp, the only writable place in the container."
+    )

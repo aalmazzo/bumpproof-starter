@@ -24,7 +24,12 @@ from bumpproof.tools import Workspace
 
 FIX_CASES = Path("evals/fix.jsonl")
 CHOICE_CASES = Path("evals/tool_choice.jsonl")
-INSTALL_AND_TEST = ["sh", "-c", "pip install --no-cache-dir -q -r requirements.txt && " + shlex.join(PYTEST)]
+INSTALL_AND_TEST = [
+    "sh",
+    "-c",
+    "pip install --no-cache-dir --disable-pip-version-check -q --target /tmp/deps -r requirements.txt && "
+    "PYTHONPATH=/tmp/deps " + shlex.join(PYTEST),
+]  # the container runs as nobody on a read-only disk: /tmp is its only writable place
 
 MAX_STEPS = 8  # project choice: model calls plus tool runs, gate runs included, in one agent run
 MAX_SPEND_USD = 0.01  # project choice: model dollars in one agent run, checked before each call
