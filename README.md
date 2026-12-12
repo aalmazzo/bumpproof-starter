@@ -85,6 +85,13 @@ Either create your own copy: on https://github.com/aalmazzo/bumpproof-starter ch
 git clone https://github.com/aalmazzo/bumpproof-starter.git bumpproof
 ```
 
+Git records a name and an email with every commit, and a new machine has neither. Set them once, with your own:
+
+```bash
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+```
+
 Then:
 
 ```bash
