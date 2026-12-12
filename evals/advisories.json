@@ -1,0 +1,90 @@
+{
+ "GHSA-5239-wwwm-4pmq": {
+  "modified": "2026-09-10T03:50:59.780634752Z",
+  "aliases": [
+   "CVE-2026-4539",
+   "PYSEC-2026-2987"
+  ],
+  "summary": "Pygments has Regular Expression Denial of Service (ReDoS) due to Inefficient Regex for GUID Matching",
+  "details": "A security flaw has been discovered in pygments before 2.20.0. The impacted element is the function AdlLexer of the file pygments/lexers/archetype.py. The manipulation results in inefficient regular expression complexity. The attack is only possible with local access. The exploit has been released to the public and may be used for attacks. The project was informed of the problem early through an issue report but has not responded yet.",
+  "source": "https://api.osv.dev/v1/vulns/GHSA-5239-wwwm-4pmq",
+  "fetched": "2026-12-11"
+ },
+ "GHSA-65pc-fj4g-8rjx": {
+  "modified": "2026-09-10T03:50:45.700124422Z",
+  "aliases": [
+   "CVE-2026-45409",
+   "PYSEC-2026-215"
+  ],
+  "summary": "Internationalized Domain Names in Applications (IDNA): Specially crafted inputs to idna.encode() can bypass CVE-2024-3651 fix",
+  "details": "This is the same issue as CVE-2024-3651, however the original remediation in 2024 was not a complete fix. Payloads such as `\"\\u0660\" * N` or `\"\\u30fb\" * N + \"\\u6f22\"` utilize the `valid_contexto` function prior to length rejection, and for high values of `N` will take a long time to process.\n\n### Impact\nA specially crafted argument to the `idna.encode()` function could consume significant resources. This may lead to a denial-of-service.\n\n### Patches\nStarting in version 3.14, the function rejects long inputs as soon as practicable prior to any further processing to minimize resource consumption. In version 3.15, this approach was extended to lesser used alternate functions (i.e. per-label conversions and codec support).\n\n### Workarounds\nDomain names cannot exceed 253 characters in length, if this length limit is enforced prior to passing the domain to the `idna.encode()` function it should no longer consume significant resources. This is triggered by arbitrarily large inputs that would not occur in normal usage, but may be passed to the library assuming there is no preliminary input validation by the higher-level application.",
+  "source": "https://api.osv.dev/v1/vulns/GHSA-65pc-fj4g-8rjx",
+  "fetched": "2026-12-11"
+ },
+ "GHSA-9hjg-9r4m-mvj7": {
+  "modified": "2026-10-19T20:00:04.716114530Z",
+  "aliases": [
+   "CVE-2024-47081",
+   "PYSEC-2026-1872"
+  ],
+  "summary": "Requests vulnerable to .netrc credentials leak via malicious URLs",
+  "details": "### Impact\n\nDue to a URL parsing issue, Requests releases prior to 2.32.4 may leak .netrc credentials to third parties for specific maliciously-crafted URLs.\n\n### Workarounds\nFor older versions of Requests, use of the .netrc file can be disabled with `trust_env=False` on your Requests Session ([docs](https://requests.readthedocs.io/en/latest/api/#requests.Session.trust_env)).\n\n### References\nhttps://github.com/psf/requests/pull/6965\nhttps://seclists.org/fulldisclosure/2025/Jun/2",
+  "source": "https://api.osv.dev/v1/vulns/GHSA-9hjg-9r4m-mvj7",
+  "fetched": "2026-12-11"
+ },
+ "GHSA-cpwx-vrp4-4pq7": {
+  "modified": "2026-11-18T00:45:13.756181700Z",
+  "aliases": [
+   "CVE-2025-27516",
+   "PYSEC-2026-1471"
+  ],
+  "summary": "Jinja2 vulnerable to sandbox breakout through attr filter selecting format method",
+  "details": "An oversight in how the Jinja sandboxed environment interacts with the `|attr` filter allows an attacker that controls the content of a template to execute arbitrary Python code.\n\nTo exploit the vulnerability, an attacker needs to control the content of a template. Whether that is the case depends on the type of application using Jinja. This vulnerability impacts users of applications which execute untrusted templates.\n\nJinja's sandbox does catch calls to `str.format` and ensures they don't escape the sandbox. However, it's possible to use the `|attr` filter to get a reference to a string's plain format method, bypassing the sandbox. After the fix, the `|attr` filter no longer bypasses the environment's attribute lookup.",
+  "source": "https://api.osv.dev/v1/vulns/GHSA-cpwx-vrp4-4pq7",
+  "fetched": "2026-12-11"
+ },
+ "GHSA-gc5v-m9x4-r6x2": {
+  "modified": "2026-09-10T03:50:39.207922076Z",
+  "aliases": [
+   "CVE-2026-25645",
+   "PYSEC-2026-2275"
+  ],
+  "summary": "Requests has Insecure Temp File Reuse in its extract_zipped_paths() utility function",
+  "details": "### Impact\nThe `requests.utils.extract_zipped_paths()` utility function uses a predictable filename when extracting files from zip archives into the system temporary directory. If the target file already exists, it is reused without validation. A local attacker with write access to the temp directory could pre-create a malicious file that would be loaded in place of the legitimate one.\n\n### Affected usages\n**Standard usage of the Requests library is not affected by this vulnerability.** Only applications that call `extract_zipped_paths()` directly are impacted.\n\n### Remediation\nUpgrade to at least Requests 2.33.0, where the library now extracts files to a non-deterministic location.\n\nIf developers are unable to upgrade, they can set `TMPDIR` in their environment to a directory with restricted write access.",
+  "source": "https://api.osv.dev/v1/vulns/GHSA-gc5v-m9x4-r6x2",
+  "fetched": "2026-12-11"
+ },
+ "GHSA-h5c8-rqwp-cp95": {
+  "modified": "2026-09-10T03:50:00.236017440Z",
+  "aliases": [
+   "CVE-2024-22195",
+   "PYSEC-2026-1473"
+  ],
+  "summary": "Jinja vulnerable to HTML attribute injection when passing user input as keys to xmlattr filter",
+  "details": "The `xmlattr` filter in affected versions of Jinja accepts keys containing spaces. XML/HTML attributes cannot contain spaces, as each would then be interpreted as a separate attribute. If an application accepts keys (as opposed to only values) as user input, and renders these in pages that other users see as well, an attacker could use this to inject other attributes and perform XSS. Note that accepting keys as user input is not common or a particularly intended use case of the `xmlattr` filter, and an application doing so should already be verifying what keys are provided regardless of this fix.",
+  "source": "https://api.osv.dev/v1/vulns/GHSA-h5c8-rqwp-cp95",
+  "fetched": "2026-12-11"
+ },
+ "GHSA-pq67-6m6q-mj2v": {
+  "modified": "2026-09-10T03:50:25.299291456Z",
+  "aliases": [
+   "CVE-2025-50181",
+   "PYSEC-2026-1999"
+  ],
+  "summary": "urllib3 redirects are not disabled when retries are disabled on PoolManager instantiation",
+  "details": "urllib3 handles redirects and retries using the same mechanism, which is controlled by the `Retry` object. The most common way to disable redirects is at the request level, as follows:\n\n```python\nresp = urllib3.request(\"GET\", \"https://httpbin.org/redirect/1\", redirect=False)\nprint(resp.status)\n# 302\n```\n\nHowever, it is also possible to disable redirects, for all requests, by instantiating a `PoolManager` and specifying `retries` in a way that disable redirects:\n\n```python\nimport urllib3\n\nhttp = urllib3.PoolManager(retries=0)  # should raise MaxRetryError on redirect\nhttp = urllib3.PoolManager(retries=urllib3.Retry(redirect=0))  # equivalent to the above\nhttp = urllib3.PoolManager(retries=False)  # should return the first response\n\nresp = http.request(\"GET\", \"https://httpbin.org/redirect/1\")\n```\n\nHowever, the `retries` parameter is currently ignored, which means all the above examples don't disable redirects.\n\n## Affected usages\n\nPassing `retries` on `PoolManager` instantiation to disable redirects or restrict their number.\n\nBy default, requests and botocore users are not affected.\n\n## Impact\n\nRedirects are often used to exploit SSRF vulnerabilities. An application attempting to mitigate SSRF or open redirect vulnerabilities by disabling redirects at the PoolManager level will remain vulnerable.\n\n## Remediation\n\nYou can remediate this vulnerability with the following steps:\n\n * Upgrade to a patched version of urllib3. If your organization would benefit from the continued support of urllib3 1.x, please contact [sethmichaellarson@gmail.com](mailto:sethmichaellarson@gmail.com) to discuss sponsorship or contribution opportunities.\n * Disable redirects at the `request()` level instead of the `PoolManager()` level.",
+  "source": "https://api.osv.dev/v1/vulns/GHSA-pq67-6m6q-mj2v",
+  "fetched": "2026-12-11"
+ },
+ "GHSA-vxq7-64xx-v4gw": {
+  "modified": "2026-10-01T17:55:57.514829071Z",
+  "aliases": [
+   "CVE-2026-97689",
+   "PYSEC-2026-4177"
+  ],
+  "summary": "urllib3: HTTPResponse.stream()/read_chunked() buffers an unbounded chunk-size line into memory",
+  "details": "## Impact\n\nurllib3's [streaming API](https://urllib3.readthedocs.io/en/2.7.0/advanced-usage.html#streaming-and-i-o) is designed for efficiently handling large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. When decoding a [chunked-transfer-encoded response](https://httpwg.org/specs/rfc9112.html#chunked.encoding), this API reads each chunk's size field by buffering until it sees `\\n` or EOF.\n\nA malicious HTTP server can return `Transfer-Encoding: chunked` and then send a very long run of bytes without any newline, causing the streaming client to buffer that entire run before urllib3 can reject the chunk size as invalid and allocate more memory than intended.\n\nTo fix the issue, we'll reject chunk-size fields larger than 65536 bytes, as already done in the non-streaming case, which is currently handled by the Python standard library. Note that this only applies to reading the chunk-size field, not the chunk data, which is already handled correctly. Thus, there shouldn't be any impact for non-malicious servers.\n\n## Affected usages\n\nApplications and libraries using urllib3 versions earlier than 2.8.0 may be affected when streaming a chunked response from untrusted sources. Specifically, this affects the [read_chunked()](https://urllib3.readthedocs.io/en/stable/reference/urllib3.response.html#urllib3.response.BaseHTTPResponse.read_chunked) and [stream()](https://urllib3.readthedocs.io/en/stable/reference/urllib3.response.html#urllib3.response.BaseHTTPResponse.stream) methods of the HTTPResponse object.\n\nThis also affects requests streaming API, which uses urllib3 under the hood.\n\n## Remediation\n\nUpgrade to urllib3 version 2.8.0 or later, where chunk-size fields larger than 65536 will be rejected. If upgrading is not immediately possible, consider reading the response at once using the [read()](https://urllib3.readthedocs.io/en/stable/reference/urllib3.response.html#urllib3.response.BaseHTTPResponse.read) method.",
+  "source": "https://api.osv.dev/v1/vulns/GHSA-vxq7-64xx-v4gw",
+  "fetched": "2026-12-11"
+ }
+}

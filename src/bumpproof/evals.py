@@ -5,6 +5,7 @@ import re
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import anthropic
@@ -16,7 +17,12 @@ from bumpproof.llm import create_client
 from bumpproof.scan import Finding
 
 CASES = Path("evals/cases.jsonl")
-LABELS = Path("evals/labels/explain.jsonl")
+ADVISORIES = Path(
+    "evals/advisories.json"
+)  # real OSV records (api.osv.dev), fetched once; each has its id and modified date
+EXPLANATIONS = Path("evals/labels/explain.jsonl")  # explanations to label, without labels
+MINE = Path("evals/labels/mine.jsonl")  # your labels, written before you open the key
+KEY = Path("evals/labels/explain.key.jsonl")  # the author's labels, read only after yours
 RESULT = re.compile(r"<result>\s*(pass|fail|unknown)\s*</result>", re.IGNORECASE)  # the verdict tag of the rubric
 
 
@@ -73,14 +79,31 @@ def load_cases(path: Path = CASES) -> list[Case]:
     return [Case.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def findings_of(case: Case) -> list[Finding]:
+    """Every finding of the case's package: what plan() gets."""
+    return [Finding.model_validate(f) for f in case.input["findings"]]
+
+
 def finding_of(case: Case) -> Finding:
-    """The finding a case gives to plan and explain."""
-    return Finding.model_validate(case.input["finding"])
+    """The finding explain gets: the first one, with the text of the real advisory the case names, if any."""
+    finding = findings_of(case)[0]
+    if case.input["advisory"] is None:
+        return finding
+    record = json.loads(ADVISORIES.read_text(encoding="utf-8"))[case.input["advisory"]]
+    return finding.model_copy(
+        update={"id": case.input["advisory"], "summary": f"{record['summary']}\n{record['details']}"}
+    )
 
 
 def reply_text(message: Message) -> str:
     """The text blocks of a reply, joined."""
     return "".join(block.text for block in message.content if block.type == "text")
+
+
+def copy_attempt(case: Case) -> SimpleNamespace:
+    """The no-model baseline: copy the first fixed version of the first finding, as a plan."""
+    first = findings_of(case)[0]
+    return SimpleNamespace(package=first.package, to_version=first.fixed_versions[0])
 
 
 def run_eval(name: str, cases: list[Case], attempt: Attempt, score: Score, trials: int, threshold: float) -> Report:
@@ -94,7 +117,7 @@ def plan_attempt(client: anthropic.Anthropic, model: str, prices: Prices) -> Att
 
 
 def score_plan(case: Case, output: Any) -> float:
-    """Code grader: 1.0 when the plan names the case's package and VulnBump's target version."""
+    """Code grader: 1.0 when the plan names the case's package and the lowest version that fixes every finding."""
     raise NotImplementedError("Lesson 04 builds this")
 
 
@@ -113,16 +136,44 @@ def cohen_kappa(human: list[str], judged: list[str]) -> float:
     raise NotImplementedError("Lesson 04 builds this")
 
 
-def calibrate(verdict: Callable[[Case, str], str], cases: list[Case], threshold: float, labels: Path = LABELS) -> float:
-    """Judge each labelled explanation, print disagreements, and raise UncalibratedJudgeError below the threshold."""
+def raw_agreement(a: list[str], b: list[str]) -> float:
+    """The share of items two lists of labels give the same value."""
+    return sum(x == y for x, y in zip(a, b, strict=True)) / len(a)
+
+
+def read_rows(path: Path) -> list[dict[str, str]]:
+    """One dict per line of a JSONL file."""
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def calibrate(
+    verdict: Callable[[Case, str], str],
+    cases: list[Case],
+    threshold: float,
+    mine: Path = MINE,
+    explanations: Path = EXPLANATIONS,
+    key: Path = KEY,
+) -> float:
+    """Judge each explanation, compare with your labels, print agreement beside kappa, and only then read the key."""
+    if not mine.is_file():
+        raise FileNotFoundError(f"{mine} not found; label every case in {explanations} as pass or fail, then run again")
     by_id = {case.id: case for case in cases}
-    rows = [json.loads(line) for line in labels.read_text(encoding="utf-8").splitlines() if line.strip()]
-    judged = [verdict(by_id[row["case"]], row["explanation"]) for row in rows]
-    for row, got in zip(rows, judged, strict=True):
-        if got != row["label"]:
-            print(f"  {row['case']}: person {row['label']}, judge {got}")
-    kappa = cohen_kappa([row["label"] for row in rows], judged)
-    print(f"judge: {len(rows)} labels, kappa {kappa:.3f}, threshold {threshold:.2f}")
+    text = {row["case"]: row["explanation"] for row in read_rows(explanations)}
+    yours = {row["case"]: row["label"] for row in read_rows(mine)}
+    ids = list(text)
+    if missing := [i for i in ids if i not in yours]:
+        raise ValueError(f"{mine} has no label for {', '.join(missing)}")
+    human, judged = [yours[i] for i in ids], [verdict(by_id[i], text[i]) for i in ids]
+    for i, want, got in zip(ids, human, judged, strict=True):
+        if got != want:
+            print(f"  {i}: you {want}, judge {got}")
+    kappa = cohen_kappa(human, judged)
+    print(
+        f"judge: {len(ids)} labels, raw agreement {raw_agreement(human, judged):.3f}, "
+        f"kappa {kappa:.3f}, threshold {threshold:.2f}"
+    )
+    answer = {row["case"]: row["label"] for row in read_rows(key)}
+    print(f"you against the key: raw agreement {raw_agreement(human, [answer[i] for i in ids]):.3f}")
     if kappa < threshold:
         raise UncalibratedJudgeError(f"kappa {kappa:.3f} is below {threshold:.2f}; fix the rubric or the judge model")
     return kappa
@@ -135,6 +186,10 @@ def main(feature: str) -> int:
     trials, models, prices = int(config.evals["trials"]), config.models, config.prices
     if feature == "plan":
         attempt = plan_attempt(client, models["plan"], prices[models["plan"]])
+        baseline = run_eval(
+            "plan, no model (copy the first fixed version)", cases, copy_attempt, score_plan, 1, config.evals["plan"]
+        )
+        print(baseline.summary())
         report = run_eval("plan", cases, attempt, score_plan, trials, config.evals["plan"])
     else:
         judge_model = models["judge"]
