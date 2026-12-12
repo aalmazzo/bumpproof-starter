@@ -220,7 +220,9 @@ def test_the_ai_use_statement_names_every_model_and_maps_each_control_to_real_co
         assert OWASP.fullmatch(owasp) and risk in RISKS and function in FUNCTIONS, control
     assert {row[1] for row in controls} >= {"agent.py", "guard.py", "index.py", "tracing.py", "mcp_server.py"}
     mcp = [line for line in text.splitlines() if "`bumpproof mcp`" in line]
-    assert mcp and "`MAX_PAID_CALLS`" in mcp[0] and "no gateway budget" in mcp[0], "the statement says what mcp lacks"
+    assert mcp, "the statement has a sentence about `bumpproof mcp`"
+    for words in ("only limit", "`MAX_PAID_CALLS`", "no gateway budget", "no trace"):
+        assert words in mcp[0], f"the statement says what mcp lacks: {words!r} is missing"
 
 
 def test_report_keeps_each_run_with_its_own_calls_cost_and_latest_feedback(trace: Path) -> None:
