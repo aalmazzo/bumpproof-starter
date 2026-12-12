@@ -83,6 +83,9 @@ def test_chunk_repo_skips_never_send_files_and_drops_chunks_that_hold_a_secret(t
         "google.py": 'T = "AIza' + "a1B2c3D4e5" * 3 + 'a1B2c"\n',
         "slack.py": 'T = "xoxb-1234567890-abcdef"\n',
         "assign.py": 'db_token: "abcd1234efgh"\n',
+        "typed_pw.py": 'password: str = "hunter2"\n',
+        "typed_key.py": 'api_key: str = "abcd1234efgh"\n',
+        "typed_django.py": 'SECRET_KEY: str = "x1y2z3"\n',
         "assign2.py": "api_key = 'abcd1234efgh'\n",
     }
     for name, text in planted.items():
