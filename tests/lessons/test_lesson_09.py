@@ -18,7 +18,7 @@ from mcp import Client
 from mcp.types import CallToolResult, TextContent
 
 from bumpproof import llm, mcp_server
-from bumpproof.scan import Finding
+from bumpproof.scan import Finding, ScanError
 from bumpproof.scan import scan as real_scan
 
 pytestmark = [pytest.mark.lesson(9, builds=["mcp_server"]), pytest.mark.anyio]
@@ -176,3 +176,38 @@ async def test_plan_calls_count_toward_the_limit(monkeypatch: pytest.MonkeyPatch
     assert not first.is_error, text_of(first)
     assert second.is_error and "limit" in text_of(second)
     assert len(api.requests) == 1
+
+
+KEY = "AKIAIOSFODNN7EXAMPLE"
+
+
+async def test_error_text_goes_through_the_secret_filter_and_the_wrapper(monkeypatch: pytest.MonkeyPatch) -> None:
+    errors: list[Exception] = [ScanError(f"osv-scanner failed: token {KEY}"), ScanError("osv-scanner is not installed")]
+
+    def scan(repo: Path) -> list[Finding]:
+        raise errors.pop(0)
+
+    monkeypatch.setattr(mcp_server, "scan", scan)
+    built, _ = server(monkeypatch)
+    async with Client(built, raise_exceptions=True) as client:
+        leaked = await client.call_tool("scan_dependencies", {})
+        plain = await client.call_tool("scan_dependencies", {})
+    assert leaked.is_error and KEY not in text_of(leaked) and "withheld" in text_of(leaked)
+    wrapped = text_of(plain)  # the SDK puts "Error executing tool ...: " before the message
+    assert plain.is_error
+    assert json.loads(wrapped[wrapped.index("{") :])["untrusted_data"] == "scan failed: osv-scanner is not installed"
+
+
+async def test_a_plan_error_holding_a_secret_is_withheld(monkeypatch: pytest.MonkeyPatch, scans: list[Path]) -> None:
+    class PlanError(Exception):  # stands in for plan.PlanError, which the bare starter does not define yet
+        pass
+
+    def plan(*args: Any, **kwargs: Any) -> None:
+        raise PlanError(f"the plan names {KEY}, which is not a package")
+
+    monkeypatch.setattr(mcp_server.plan_module, "PlanError", PlanError, raising=False)
+    monkeypatch.setattr(mcp_server.plan_module, "plan", plan)
+    built, _ = server(monkeypatch)
+    async with Client(built, raise_exceptions=True) as client:
+        result = await client.call_tool("plan_upgrade", {"package": "jinja2"})
+    assert result.is_error and KEY not in text_of(result) and "withheld" in text_of(result)
