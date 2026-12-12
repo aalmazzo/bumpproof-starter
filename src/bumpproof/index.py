@@ -1,5 +1,7 @@
 """Split a repository into chunks and store each one twice: its words for FTS5, its embedding for sqlite-vec."""
 
+import fnmatch
+import re
 import sqlite3
 from collections.abc import Callable
 from pathlib import Path
@@ -11,6 +13,15 @@ from pydantic import BaseModel
 CHUNK_LINES = 20  # project choice: a chunk is at most 20 lines, so a small function stays in one piece
 SUFFIXES = {".py", ".html"}
 SKIP_DIRS = {".git", ".venv", "__pycache__", "node_modules"}
+# The same list as lesson 03's context.py: files that are never read.
+NEVER_SEND = (".env", ".env.*", "*.pem", "*.key", "id_rsa*")
+# A chunk that matches one of these is dropped: chunks go to the embedding model and into prompts.
+SECRET_PATTERNS = (
+    re.compile(r"AKIA[0-9A-Z]{16}"),  # AWS access key ID
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),  # private key header
+    re.compile(r"\bsk-[A-Za-z0-9_-]{20,}"),  # sk- style API key
+    re.compile(r"""(?i)\bpassword\s*=\s*["'][^"']+["']"""),  # password = "..."
+)
 DIMENSIONS = 384  # BAAI/bge-small-en-v1.5 returns 384 numbers per text
 QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "  # model card: queries only
 
@@ -25,13 +36,20 @@ class Chunk(BaseModel):
 
 
 def chunk_repo(repo: Path) -> list[Chunk]:
-    """Every Python file and template, cut into pieces of CHUNK_LINES lines, in sorted path order."""
+    """Every Python file and template, cut into pieces of CHUNK_LINES lines, in sorted path order.
+
+    A file in NEVER_SEND is skipped unread, and a chunk that looks like a secret is dropped.
+    """
     chunks = []
     files = (p for p in repo.rglob("*") if p.is_file() and p.suffix in SUFFIXES)
     for path in sorted(p for p in files if not SKIP_DIRS & set(p.relative_to(repo).parts)):
+        if any(fnmatch.fnmatch(path.name, pattern) for pattern in NEVER_SEND):
+            continue
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
         for start in range(0, len(lines), CHUNK_LINES):
             text = "\n".join(lines[start : start + CHUNK_LINES])
+            if any(pattern.search(text) for pattern in SECRET_PATTERNS):
+                continue
             chunks.append(Chunk(id=f"{path.relative_to(repo).as_posix()}:{start + 1}", text=text))
     return chunks
 

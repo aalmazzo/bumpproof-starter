@@ -65,6 +65,22 @@ def test_add_chunks_stores_each_chunk_as_words_and_as_a_vector_under_one_rowid(t
     assert row == themes.id, "a chunk's vector must sit under the same rowid as its text; check the INSERTs"
 
 
+def test_chunk_repo_skips_never_send_files_and_drops_chunks_that_hold_a_secret(tmp_path: Path) -> None:
+    (tmp_path / "ok.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
+    (tmp_path / "id_rsa.py").write_text("print('named like a key file')\n", encoding="utf-8")
+    planted = {
+        "aws.py": 'KEY = "AKIAABCDEFGHIJKLMNOP"\n',
+        "pem.py": 'PEM = "-----BEGIN RSA PRIVATE KEY-----"\n',
+        "sk.py": 'TOKEN = "sk-abcdefghijklmnopqrstuvwxyz0123"\n',
+        "pw.py": 'password = "hunter2"\n',
+    }
+    for name, text in planted.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    assert [c.id for c in index.chunk_repo(tmp_path)] == ["ok.py:1"], (
+        "no planted secret and no key-named file is chunked"
+    )
+
+
 def test_keyword_search_quotes_each_word_so_punctuation_cannot_break_the_query() -> None:
     found = search.keyword(indexed(), "the `str.format` call and the |attr filter", 3)
     assert found[:2] == ["templates/badge.html:1", "src/app/emails.py:1"], (
