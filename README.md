@@ -117,9 +117,9 @@ uv run python scripts/doctor.py
 
 It prints `ok` or `BAD` for each tool, the key, the base URL, the prices in `bumpproof.toml`, and one live model call. It never prints the key.
 
-## Dev container (not yet certified)
+## Dev container
 
-`.devcontainer/` holds a dev container that replaces the Prerequisites and Get the code sections: Debian 12 with Docker inside it, uv, Python 3.12, osv-scanner and pip-audit at the versions above, the project installed, and the runner image built. It needs Docker on your machine and either VS Code with the Dev Containers extension ("Dev Containers: Reopen in Container") or the dev container CLI, which needs Node.js. GitHub Codespaces was not tested.
+`.devcontainer/` holds a dev container that replaces the Prerequisites and Get the code sections: Debian 12 with Docker inside it, uv, Python 3.12, osv-scanner and pip-audit at the versions above, the project installed, and the runner image built. It needs Docker on your machine and either VS Code with the Dev Containers extension ("Dev Containers: Reopen in Container") or the dev container CLI, which needs Node.js. On 2026-12-12 it was certified with the dev container CLI on an arm64 Mac (Docker through Colima) for setup, lesson 00 and lesson 06, its live step included. VS Code, GitHub Codespaces and amd64 machines were not tested.
 
 Set `BUMPPROOF_API_KEY` first, as "Set up a model endpoint" below shows, in the terminal that starts the container: the container reads it from there and writes it nowhere. With the CLI:
 
