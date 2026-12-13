@@ -1,0 +1,12 @@
+{
+  "name": "bumpproof",
+  "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": { "moby": false }
+  },
+  "remoteEnv": {
+    "BUMPPROOF_API_KEY": "${localEnv:BUMPPROOF_API_KEY}",
+    "BUMPPROOF_BASE_URL": "${localEnv:BUMPPROOF_BASE_URL}"
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh"
+}

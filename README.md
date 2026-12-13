@@ -117,6 +117,27 @@ uv run python scripts/doctor.py
 
 It prints `ok` or `BAD` for each tool, the key, the base URL, the prices in `bumpproof.toml`, and one live model call. It never prints the key.
 
+## Dev container (not yet certified)
+
+`.devcontainer/` holds a dev container that replaces the Prerequisites and Get the code sections: Debian 12 with Docker inside it, uv, Python 3.12, osv-scanner and pip-audit at the versions above, the project installed, and the runner image built. It needs Docker on your machine and either VS Code with the Dev Containers extension ("Dev Containers: Reopen in Container") or the dev container CLI, which needs Node.js. GitHub Codespaces was not tested.
+
+Set `BUMPPROOF_API_KEY` first, as "Set up a model endpoint" below shows, in the terminal that starts the container: the container reads it from there and writes it nowhere. With the CLI:
+
+```bash
+cd ~
+git clone https://github.com/aalmazzo/bumpproof-starter.git bumpproof
+cd bumpproof
+npx -y @devcontainers/cli@0.92.0 up --workspace-folder .
+npx -y @devcontainers/cli@0.92.0 exec --workspace-folder . bash -l
+```
+
+The first `up` runs `.devcontainer/setup.sh` and takes a few minutes. The last command opens a terminal inside the container; run every lesson command there. In it, `~/bumpproof` points at the cloned folder, so the lessons' `cd ~/bumpproof` works. Set your git name and email as in Get the code, then run the doctor:
+
+```bash
+cd ~/bumpproof
+uv run python scripts/doctor.py
+```
+
 ## Set up a model endpoint
 
 bumpproof reads two environment variables of its own: `BUMPPROOF_API_KEY`, required for every live model call, and `BUMPPROOF_BASE_URL`, optional. It does not read the Anthropic SDK's own variables, because those would change every Anthropic SDK program started from the same shell. You have three choices:
